@@ -1,0 +1,86 @@
+{
+  "example_source_post": {
+    "id": "2134192860425765354",
+    "handle": "halle_litton98",
+    "name": "💕",
+    "posted_at": "2026-12-19T16:43:23+09:00",
+    "impressions": 259743,
+    "quotes": 8,
+    "text": "半径1km以内でマッチするアプリ作りました\n\nhttps://t.co/VKzVPt5lyw",
+    "sites": [{"url": "https://momentary.link/wpYSzU", "domain": "momentary.link"}]
+  },
+  "example_get_posts_quoted_posts_response": {
+    "data": [
+      {
+        "author_id": "1800299826451550208",
+        "created_at": "2026-12-19T18:47:03.000Z",
+        "entities": {"hashtags": [{"tag": "裏アカ女子"}, {"tag": "おなでん"}]},
+        "id": "2134359876633874702",
+        "public_metrics": {"bookmark_count": 0, "impression_count": 68, "like_count": 0, "quote_count": 0, "reply_count": 0, "repost_count": 1},
+        "referenced_tweets": [{"id": "2134249535644000592", "type": "reposted"}],
+        "text": "RT @kaldevafler: こんな近くにいたの？ってなるやつ♡\n\n#裏アカ女子 #おなでん",
+        "url": "https://x.com/NinaRobins70079/status/2134359876633874702"
+      },
+      {
+        "author_id": "1479465924",
+        "created_at": "2026-12-19T11:28:36.000Z",
+        "entities": {"hashtags": [{"tag": "裏アカ女子"}, {"tag": "おなでん"}], "urls": [{"expanded_url": "https://twitter.com/halle_litton98/status/2134192860425765354"}]},
+        "id": "2134249535644000592",
+        "public_metrics": {"bookmark_count": 1, "impression_count": 1236, "like_count": 8, "quote_count": 0, "reply_count": 0, "repost_count": 1},
+        "referenced_tweets": [{"id": "2134192860425765354", "type": "quoted"}],
+        "text": "こんな近くにいたの？ってなるやつ♡\n\n#裏アカ女子 #おなでん https://t.co/LHZKZzDnPR",
+        "url": "https://x.com/kaldevafler/status/2134249535644000592"
+      },
+      {
+        "author_id": "220525050",
+        "created_at": "2026-12-19T11:28:13.000Z",
+        "entities": {"hashtags": [{"tag": "裏垢女子"}, {"tag": "M男"}], "urls": [{"expanded_url": "https://twitter.com/halle_litton98/status/2134192860425765354"}]},
+        "id": "2134249439024025961",
+        "public_metrics": {"bookmark_count": 0, "impression_count": 682, "like_count": 3, "quote_count": 0, "reply_count": 0, "repost_count": 0},
+        "referenced_tweets": [{"id": "2134192860425765354", "type": "quoted"}],
+        "text": "半径1kmは攻めすぎでしょ\nハマりそうwww\n\n#裏垢女子 #M男 https://t.co/FUe9zYskP9",
+        "url": "https://x.com/caiocaiomachado/status/2134249439024025961"
+      },
+      {
+        "author_id": "231490861",
+        "created_at": "2026-12-19T11:27:51.000Z",
+        "entities": {"hashtags": [{"tag": "裏アカ男子と繋がりたい"}, {"tag": "裏アカ女子"}], "urls": [{"expanded_url": "https://twitter.com/halle_litton98/status/2134192860425765354"}]},
+        "id": "2134249345730101415",
+        "public_metrics": {"bookmark_count": 2, "impression_count": 1059, "like_count": 6, "quote_count": 0, "reply_count": 0, "repost_count": 0},
+        "referenced_tweets": [{"id": "2134192860425765354", "type": "quoted"}],
+        "text": "近くの人とマッチするの\nヤバすぎるw\n\n#裏アカ男子と繋がりたい #裏アカ女子 https://t.co/Lt69Lcn6UE",
+        "url": "https://x.com/WitorRessuti_fc/status/2134249345730101415"
+      },
+      {
+        "author_id": "227135365",
+        "created_at": "2026-12-19T11:27:22.000Z",
+        "entities": {"hashtags": [{"tag": "うらあか女子"}, {"tag": "裏垢女子"}], "urls": [{"expanded_url": "https://twitter.com/halle_litton98/status/2134192860425765354"}]},
+        "id": "2134249225278074881",
+        "public_metrics": {"bookmark_count": 0, "impression_count": 1092, "like_count": 3, "quote_count": 0, "reply_count": 0, "repost_count": 0},
+        "referenced_tweets": [{"id": "2134192860425765354", "type": "quoted"}],
+        "text": "1km圏内に誰かいるの\nドキドキする♡\n\n#うらあか女子 #裏垢女子 https://t.co/NSwm3lkyCT",
+        "url": "https://x.com/jjjjjjkdsjakjdl/status/2134249225278074881"
+      },
+      {
+        "author_id": "228643663",
+        "created_at": "2026-12-19T11:26:58.000Z",
+        "entities": {"hashtags": [{"tag": "裏アカ女子"}, {"tag": "承認欲求"}], "urls": [{"expanded_url": "https://twitter.com/halle_litton98/status/2134192860425765354"}]},
+        "id": "2134249124270846052",
+        "public_metrics": {"bookmark_count": 0, "impression_count": 521, "like_count": 4, "quote_count": 0, "reply_count": 0, "repost_count": 0},
+        "referenced_tweets": [{"id": "2134192860425765354", "type": "quoted"}],
+        "text": "半径1km以内とか近すぎw\n気になって開いちゃった\n\n#裏アカ女子 #承認欲求 https://t.co/dHxnKcBrW2",
+        "url": "https://x.com/fsfafmifamifias/status/2134249124270846052"
+      }
+    ],
+    "includes": {
+      "users": [
+        {"id": "1479465924", "name": "みく", "username": "kaldevafler"},
+        {"id": "220525050", "name": "♪", "username": "caiocaiomachado"},
+        {"id": "231490861", "name": "♪", "username": "WitorRessuti_fc"},
+        {"id": "227135365", "name": "🎶", "username": "jjjjjjkdsjakjdl"},
+        {"id": "228643663", "name": "♡", "username": "fsfafmifamifias"}
+      ]
+    },
+    "meta": {"next_token": "g7qo689zg12c", "result_count": 6}
+  }
+}

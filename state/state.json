@@ -1,0 +1,28 @@
+{
+ "budget": {
+  "history": {},
+  "observed_at": null,
+  "reads_left_minute": null,
+  "reads_left_today": null,
+  "used": 0,
+  "utc_day": null
+ },
+ "errors": [],
+ "excluded_counts": {
+  "foreign": 0,
+  "minor": 0,
+  "ordinary": 0,
+  "phrase": 0,
+  "retweet": 0,
+  "self": 0,
+  "voyeur": 0
+ },
+ "last_sync_at": null,
+ "quoter_sources": {},
+ "run": null,
+ "source_feed_origin": null,
+ "stats": {
+  "runs": []
+ },
+ "version": 1
+}
