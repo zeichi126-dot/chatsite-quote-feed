@@ -1,28 +1,75 @@
 {
  "budget": {
   "history": {},
-  "observed_at": null,
-  "reads_left_minute": null,
-  "reads_left_today": null,
-  "used": 0,
-  "utc_day": null
+  "observed_at": "2026-12-21T03:57:48+09:00",
+  "reads_left_minute": 24,
+  "reads_left_today": 648,
+  "used": 6,
+  "utc_day": "2026-12-20"
  },
  "errors": [],
  "excluded_counts": {
   "foreign": 0,
   "minor": 0,
-  "ordinary": 0,
+  "ordinary": 5,
   "phrase": 0,
   "retweet": 0,
   "self": 0,
   "voyeur": 0
  },
- "last_sync_at": null,
- "quoter_sources": {},
- "run": null,
- "source_feed_origin": null,
+ "last_sync_at": "2026-12-21T03:57:12+09:00",
+ "quoter_sources": {
+  "1739981163534438400": [
+   "2134680468830503016"
+  ],
+  "1796706925230329856": [
+   "2134675844543226369",
+   "2134671643847078254"
+  ],
+  "244945566": [
+   "2134680468830503016"
+  ],
+  "2743463219": [
+   "2134676535739372022"
+  ],
+  "3795403403": [
+   "2134667866205241632"
+  ],
+  "383062360": [
+   "2134671643847078254"
+  ],
+  "419612551": [
+   "2134676535739372022"
+  ],
+  "631193091": [
+   "2134676535739372022"
+  ],
+  "720990571": [
+   "2134680468830503016"
+  ],
+  "936742861": [
+   "2134676535739372022"
+  ]
+ },
+ "run": {
+  "allowance": 6,
+  "closed": true,
+  "id": "20261220T185712Z-fea692",
+  "new_quotes": 6,
+  "round": 1,
+  "started_at": "2026-12-21T03:57:12+09:00",
+  "used": 6
+ },
+ "source_feed_origin": "local",
  "stats": {
-  "runs": []
+  "runs": [
+   {
+    "id": "20261220T185712Z-fea692",
+    "new_quotes": 6,
+    "started_at": "2026-12-21T03:57:12+09:00",
+    "used": 6
+   }
+  ]
  },
  "version": 1
 }
