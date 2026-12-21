@@ -272,8 +272,8 @@
     state.hiddenAccounts.delete(key);
     if (state.lastHide && state.lastHide.type === "account" && state.lastHide.handle === key) {
       state.lastHide = null;
-      hideToast();
     }
+    hideToast();
     saveHidden();
     rebuildSourceStats();
     render();
@@ -283,8 +283,8 @@
     state.hiddenQuotes = new Set();
     if (state.lastHide && state.lastHide.type === "quote") {
       state.lastHide = null;
-      hideToast();
     }
+    hideToast();
     saveHidden();
     rebuildSourceStats();
     render();
@@ -378,9 +378,11 @@
       });
       panel.append(acctLabel, chips);
     }
-    var quoteLabel = el("p", "hidden-panel-label");
-    quoteLabel.textContent = "非表示の引用 " + fmtNum(state.hiddenQuotes.size) + "件";
-    panel.appendChild(quoteLabel);
+    if (state.hiddenQuotes.size) {
+      var quoteLabel = el("p", "hidden-panel-label");
+      quoteLabel.textContent = "非表示の引用 " + fmtNum(state.hiddenQuotes.size) + "件";
+      panel.appendChild(quoteLabel);
+    }
     var actions = el("div", "hidden-panel-actions");
     if (state.hiddenQuotes.size) {
       var restoreQuotes = el("button", "hidden-restore-quotes");
