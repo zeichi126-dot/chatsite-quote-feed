@@ -39,7 +39,7 @@ class DisplayTextTest(unittest.TestCase):
         self.assertIn('id="sort"', html)
         self.assertIn("<!-- MUSE-DATA:START -->", html)
         css = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
-        self.assertIn("max-width: 1160px", css)
+        self.assertIn("max-width: 1080px", css)
         self.assertIn("min-width: 860px", css)
 
 
