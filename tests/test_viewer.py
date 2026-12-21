@@ -43,6 +43,27 @@ class ViewerQuotingAccountsTest(unittest.TestCase):
         self.assertIn('id="sort"', ui)
         self.assertIn('src="./app.js"', ui)
 
+    def test_ui_sources_include_hide_and_restore_features(self):
+        app = self.read("app.js")
+        css = self.read("styles.css")
+        self.assertIn("この引用を非表示", app)
+        self.assertIn("この垢を非表示", app)
+        self.assertIn("chatsite_quote_feed_hidden_v1", app)
+        self.assertIn("非表示にしました", app)
+        self.assertIn("を非表示にしました", app)
+        self.assertIn("元に戻す", app)
+        self.assertIn("非表示を管理", app)
+        self.assertIn("引用の非表示をすべて戻す", app)
+        self.assertIn("すべて元に戻す", app)
+        self.assertIn("除外リストをコピー", app)
+        self.assertIn("コピーしました", app)
+        self.assertIn("localStorage", app)
+        self.assertIn(".hide-quote", css)
+        self.assertIn(".hide-account", css)
+        self.assertIn(".undo-toast", css)
+        self.assertIn(".hidden-panel", css)
+        self.assertIn(".hidden-toggle", css)
+
     def test_headless_viewer_quoting_account_flow(self):
         proc = subprocess.run(
             ["node", os.path.join(ROOT, "tests", "viewer_dom.js")],
@@ -52,3 +73,4 @@ class ViewerQuotingAccountsTest(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("viewer quoting-account checks OK", proc.stdout)
+        self.assertIn("viewer hide checks OK", proc.stdout)

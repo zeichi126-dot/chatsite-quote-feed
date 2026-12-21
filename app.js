@@ -17,6 +17,7 @@
     bot_handle_jp: "botハンドル"
   };
   var X_STATUS_URL = /https?:\/\/(?:www\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+(?:\/(?:photo|video)\/\d+)?\/?/gi;
+  var HIDDEN_KEY = "chatsite_quote_feed_hidden_v1";
   var state = {
     quotes: [],
     generatedAt: "",
@@ -32,8 +33,15 @@
     multiAccount: false,
     sourceStats: {},
     focusSource: "",
-    expandedSources: new Set()
+    expandedSources: new Set(),
+    hiddenQuotes: new Set(),
+    hiddenAccounts: new Set(),
+    hiddenPanelOpen: false,
+    lastHide: null
   };
+  var toastNode = null;
+  var toastTimer = 0;
+  var hiddenPanel = null;
 
   function el(tag, cls) {
     var node = document.createElement(tag);
@@ -114,9 +122,288 @@
     return String(sourceOf(quote).id || "");
   }
 
+  function handleKey(quote) {
+    return String((quote && quote.handle) || "").replace(/^@/, "").toLowerCase();
+  }
+
+  function quoteIdOf(quote) {
+    return String((quote && quote.id) || "");
+  }
+
+  function isHiddenQuote(quote) {
+    var id = quoteIdOf(quote);
+    if (id && state.hiddenQuotes.has(id)) return true;
+    var key = handleKey(quote);
+    return !!(key && state.hiddenAccounts.has(key));
+  }
+
+  function activeQuotes() {
+    return state.quotes.filter(function (quote) { return !isHiddenQuote(quote); });
+  }
+
+  function hiddenItemCount() {
+    return state.hiddenQuotes.size + state.hiddenAccounts.size;
+  }
+
+  function loadHidden() {
+    state.hiddenQuotes = new Set();
+    state.hiddenAccounts = new Set();
+    try {
+      var raw = localStorage.getItem(HIDDEN_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      (data && data.quotes ? data.quotes : []).forEach(function (id) {
+        if (id) state.hiddenQuotes.add(String(id));
+      });
+      (data && data.accounts ? data.accounts : []).forEach(function (handle) {
+        var key = String(handle || "").replace(/^@/, "").toLowerCase();
+        if (key) state.hiddenAccounts.add(key);
+      });
+    } catch (e) {}
+  }
+
+  function saveHidden() {
+    try {
+      if (!state.hiddenQuotes.size && !state.hiddenAccounts.size) {
+        localStorage.removeItem(HIDDEN_KEY);
+        return;
+      }
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify({
+        quotes: Array.from(state.hiddenQuotes),
+        accounts: Array.from(state.hiddenAccounts)
+      }));
+    } catch (e) {}
+  }
+
+  function liveCounts() {
+    var quotes = activeQuotes();
+    var sources = {};
+    var accounts = {};
+    quotes.forEach(function (quote) {
+      var sid = sourceIdOf(quote);
+      if (sid) sources[sid] = true;
+      var key = handleKey(quote);
+      if (key) accounts[key] = true;
+    });
+    return {
+      quotes: quotes.length,
+      sources: Object.keys(sources).length,
+      accounts: Object.keys(accounts).length
+    };
+  }
+
+  function hideToast() {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = 0;
+    }
+    if (toastNode) toastNode.className = "undo-toast";
+  }
+
+  function undoLastHide() {
+    var last = state.lastHide;
+    if (!last) return;
+    if (last.type === "quote" && last.id) state.hiddenQuotes.delete(String(last.id));
+    if (last.type === "account" && last.handle) state.hiddenAccounts.delete(String(last.handle).toLowerCase());
+    state.lastHide = null;
+    saveHidden();
+    hideToast();
+    rebuildSourceStats();
+    render();
+  }
+
+  function showUndoToast(message) {
+    if (!toastNode) {
+      toastNode = el("div", "undo-toast");
+      toastNode.setAttribute("role", "status");
+      toastNode.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastNode);
+    }
+    toastNode.textContent = "";
+    toastNode.className = "undo-toast show";
+    var msg = el("span", "undo-toast-msg");
+    msg.textContent = message;
+    var undo = el("button", "undo-toast-btn");
+    undo.type = "button";
+    undo.textContent = "元に戻す";
+    undo.addEventListener("click", function () { undoLastHide(); });
+    toastNode.append(msg, undo);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastNode.className = "undo-toast";
+      toastTimer = 0;
+    }, 6000);
+  }
+
+  function hideQuote(quote) {
+    var id = quoteIdOf(quote);
+    if (!id || state.hiddenQuotes.has(id)) return;
+    state.hiddenQuotes.add(id);
+    state.lastHide = { type: "quote", id: id };
+    saveHidden();
+    rebuildSourceStats();
+    render();
+    showUndoToast("非表示にしました");
+  }
+
+  function displayHandle(key) {
+    var found = "";
+    state.quotes.forEach(function (quote) {
+      if (!found && handleKey(quote) === key) found = String(quote.handle || "").replace(/^@/, "");
+    });
+    return found || key;
+  }
+
+  function hideAccount(handle) {
+    var raw = String(handle || "").replace(/^@/, "");
+    var key = raw.toLowerCase();
+    if (!key || state.hiddenAccounts.has(key)) return;
+    state.hiddenAccounts.add(key);
+    state.lastHide = { type: "account", handle: key };
+    saveHidden();
+    rebuildSourceStats();
+    render();
+    showUndoToast("@" + raw + " を非表示にしました");
+  }
+
+  function restoreAccount(handle) {
+    var key = String(handle || "").replace(/^@/, "").toLowerCase();
+    if (!key) return;
+    state.hiddenAccounts.delete(key);
+    if (state.lastHide && state.lastHide.type === "account" && state.lastHide.handle === key) {
+      state.lastHide = null;
+      hideToast();
+    }
+    saveHidden();
+    rebuildSourceStats();
+    render();
+  }
+
+  function restoreHiddenQuotes() {
+    state.hiddenQuotes = new Set();
+    if (state.lastHide && state.lastHide.type === "quote") {
+      state.lastHide = null;
+      hideToast();
+    }
+    saveHidden();
+    rebuildSourceStats();
+    render();
+  }
+
+  function restoreAllHidden() {
+    state.hiddenQuotes = new Set();
+    state.hiddenAccounts = new Set();
+    state.lastHide = null;
+    saveHidden();
+    hideToast();
+    rebuildSourceStats();
+    render();
+  }
+
+  function hiddenSummaryText() {
+    return JSON.stringify({
+      accounts: Array.from(state.hiddenAccounts).sort(),
+      quotes: Array.from(state.hiddenQuotes).sort()
+    });
+  }
+
+  function copyHiddenList(button) {
+    var text = hiddenSummaryText();
+    function done() {
+      if (!button) return;
+      var prev = button.textContent;
+      button.textContent = "コピーしました";
+      setTimeout(function () { button.textContent = prev; }, 1600);
+    }
+    function fallback() {
+      try {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "readonly");
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        if (area.select) area.select();
+        if (document.execCommand) document.execCommand("copy");
+        if (area.parentNode && area.parentNode.removeChild) area.parentNode.removeChild(area);
+        done();
+      } catch (e) {}
+    }
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
+
+  function ensureHiddenPanel() {
+    if (hiddenPanel) return hiddenPanel;
+    hiddenPanel = el("div", "hidden-panel");
+    hiddenPanel.setAttribute("id", "hidden-panel");
+    var shown = document.getElementById("shown");
+    if (shown && shown.parentNode && shown.parentNode.insertBefore) {
+      shown.parentNode.insertBefore(hiddenPanel, shown.nextSibling);
+    } else if (shown && shown.parentNode) {
+      shown.parentNode.appendChild(hiddenPanel);
+    } else {
+      document.body.appendChild(hiddenPanel);
+    }
+    return hiddenPanel;
+  }
+
+  function renderHiddenPanel() {
+    var panel = ensureHiddenPanel();
+    panel.textContent = "";
+    if (!state.hiddenPanelOpen || !hiddenItemCount()) {
+      panel.className = "hidden-panel";
+      return;
+    }
+    panel.className = "hidden-panel open";
+    var title = el("p", "hidden-panel-title");
+    title.textContent = "非表示にした項目";
+    panel.appendChild(title);
+    if (state.hiddenAccounts.size) {
+      var acctLabel = el("p", "hidden-panel-label");
+      acctLabel.textContent = "非表示のアカウント";
+      var chips = el("div", "hidden-chips");
+      Array.from(state.hiddenAccounts).sort().forEach(function (key) {
+        var chip = el("button", "hidden-chip");
+        chip.type = "button";
+        chip.textContent = "@" + displayHandle(key) + " ✕";
+        chip.setAttribute("aria-label", "@" + displayHandle(key) + " を再表示");
+        chip.addEventListener("click", function () { restoreAccount(key); });
+        chips.appendChild(chip);
+      });
+      panel.append(acctLabel, chips);
+    }
+    var quoteLabel = el("p", "hidden-panel-label");
+    quoteLabel.textContent = "非表示の引用 " + fmtNum(state.hiddenQuotes.size) + "件";
+    panel.appendChild(quoteLabel);
+    var actions = el("div", "hidden-panel-actions");
+    if (state.hiddenQuotes.size) {
+      var restoreQuotes = el("button", "hidden-restore-quotes");
+      restoreQuotes.type = "button";
+      restoreQuotes.textContent = "引用の非表示をすべて戻す";
+      restoreQuotes.addEventListener("click", function () { restoreHiddenQuotes(); });
+      actions.appendChild(restoreQuotes);
+    }
+    var restoreAll = el("button", "hidden-restore-all");
+    restoreAll.type = "button";
+    restoreAll.textContent = "すべて元に戻す";
+    restoreAll.addEventListener("click", function () { restoreAllHidden(); });
+    var copyBtn = el("button", "hidden-copy");
+    copyBtn.type = "button";
+    copyBtn.textContent = "除外リストをコピー";
+    copyBtn.addEventListener("click", function () { copyHiddenList(copyBtn); });
+    actions.append(restoreAll, copyBtn);
+    panel.appendChild(actions);
+  }
+
   function rebuildSourceStats() {
     var map = {};
-    state.quotes.forEach(function (quote) {
+    activeQuotes().forEach(function (quote) {
       var sid = sourceIdOf(quote);
       if (!sid) return;
       var stats = map[sid];
@@ -197,6 +484,7 @@
   }
 
   function matches(quote) {
+    if (isHiddenQuote(quote)) return false;
     if (state.recent && !isRecent(quote)) return false;
     if (state.multiAccount && statsOf(sourceIdOf(quote)).accounts < 2) return false;
     var acct = state.account.trim().replace(/^@/, "").toLowerCase();
@@ -284,11 +572,12 @@
   function meta() {
     var box = document.getElementById("meta");
     box.textContent = "";
+    var counts = liveCounts();
     [
       ["更新 ", state.generatedAt ? fmtWhen(state.generatedAt) + " JST" : "—"],
-      ["引用 ", fmtNum(state.quoteCount)],
-      ["引用元 ", fmtNum(state.sourceCount)],
-      ["アカウント ", fmtNum(state.accountCount)]
+      ["引用 ", fmtNum(counts.quotes)],
+      ["引用元 ", fmtNum(counts.sources)],
+      ["アカウント ", fmtNum(counts.accounts)]
     ].forEach(function (row) {
       var span = el("span");
       span.append(row[0]);
@@ -394,7 +683,7 @@
     var accounts = {};
     var tags = {};
     var counts = {};
-    state.quotes.forEach(function (quote) {
+    activeQuotes().forEach(function (quote) {
       if (quote.handle) {
         accounts[quote.handle] = true;
         counts[quote.handle] = (counts[quote.handle] || 0) + 1;
@@ -592,6 +881,8 @@
 
   function quoteCard(quote, embedSource) {
     var art = el("article", embedSource ? "post" : "quote");
+    art.setAttribute("data-quote-id", quoteIdOf(quote));
+    if (quote.handle) art.setAttribute("data-handle", String(quote.handle));
     var kicker = el("p", "kicker kicker-quote");
     kicker.textContent = "引用ポスト";
     var head = el("div", "head");
@@ -600,6 +891,16 @@
       document.getElementById("account").value = state.account;
       render();
     }));
+    var hideBtn = el("button", "hide-quote");
+    hideBtn.type = "button";
+    hideBtn.title = "この引用を非表示";
+    hideBtn.setAttribute("aria-label", "この引用を非表示");
+    hideBtn.textContent = "✕";
+    hideBtn.addEventListener("click", function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      hideQuote(quote);
+    });
+    head.appendChild(hideBtn);
     var mets = metrics([
       ["imp", "インプ", quote.impressions],
       ["", "いいね", quote.likes],
@@ -630,19 +931,54 @@
     var actions = el("div", "actions");
     var link = openLink(quote.url, "Xで開く");
     if (link) actions.appendChild(link);
+    if (quote.handle) {
+      var hideAcct = el("button", "hide-account");
+      hideAcct.type = "button";
+      hideAcct.textContent = "この垢を非表示";
+      hideAcct.title = "@" + quote.handle + " を非表示";
+      hideAcct.setAttribute("aria-label", "@" + quote.handle + " を非表示");
+      hideAcct.addEventListener("click", function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        hideAccount(quote.handle);
+      });
+      actions.appendChild(hideAcct);
+    }
     art.appendChild(actions);
     return art;
   }
 
+  function renderShown(rows) {
+    var shown = document.getElementById("shown");
+    shown.textContent = "";
+    var count = el("span", "shown-count");
+    count.textContent = "表示 " + fmtNum(rows.length) + " 件";
+    shown.appendChild(count);
+    var n = hiddenItemCount();
+    if (n) {
+      var toggle = el("button", "hidden-toggle");
+      toggle.type = "button";
+      toggle.textContent = "非表示を管理 (" + n + ")";
+      toggle.setAttribute("aria-expanded", state.hiddenPanelOpen ? "true" : "false");
+      toggle.addEventListener("click", function () {
+        state.hiddenPanelOpen = !state.hiddenPanelOpen;
+        render();
+      });
+      shown.appendChild(toggle);
+    } else {
+      state.hiddenPanelOpen = false;
+    }
+    renderHiddenPanel();
+  }
+
   function render() {
+    var y = typeof window.scrollY === "number" ? window.scrollY : 0;
     meta();
     views();
     quick();
     sortbar();
     fillLists();
     var rows = visibleQuotes();
-    var shown = document.getElementById("shown");
-    shown.textContent = "表示 " + fmtNum(rows.length) + " 件";
+    renderShown(rows);
     var out = document.getElementById("out");
     out.textContent = "";
     if (!rows.length) {
@@ -653,6 +989,9 @@
       p.textContent = state.quotes.length ? "検索や絞り込みを外してください。" : "収集が始まると、ここに引用が並びます。";
       empty.append(h, p);
       out.appendChild(empty);
+      if (!state.focusSource && typeof window.scrollTo === "function") {
+        try { window.scrollTo(0, y); } catch (e) {}
+      }
       return;
     }
     if (state.view === "grouped") {
@@ -703,6 +1042,8 @@
         var target = document.querySelector('[data-source-id="' + sid + '"]');
         if (target && target.scrollIntoView) target.scrollIntoView({ block: "start" });
       }
+    } else if (typeof window.scrollTo === "function") {
+      try { window.scrollTo(0, y); } catch (e) {}
     }
   }
 
@@ -749,6 +1090,7 @@
       state.quoteCount = typeof data.quoteCount === "number" ? data.quoteCount : state.quotes.length;
       state.sourceCount = typeof data.sourceCount === "number" ? data.sourceCount : 0;
       state.accountCount = typeof data.accountCount === "number" ? data.accountCount : 0;
+      loadHidden();
       rebuildSourceStats();
       render();
     })
