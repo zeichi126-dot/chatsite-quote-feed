@@ -31,7 +31,8 @@
     recent: false,
     multiAccount: false,
     sourceStats: {},
-    focusSource: ""
+    focusSource: "",
+    expandedSources: new Set()
   };
 
   function el(tag, cls) {
@@ -545,6 +546,50 @@
     return box;
   }
 
+  function isGroupExpanded(sid, quoteCount) {
+    return quoteCount < 2 || state.expandedSources.has(sid);
+  }
+
+  function foldButton(sid, expanded, remaining, extraClass) {
+    var button = el("button", "fold-btn " + (expanded ? "fold-less" : "fold-more") + (extraClass ? " " + extraClass : ""));
+    button.type = "button";
+    button.setAttribute("aria-expanded", expanded ? "true" : "false");
+    button.setAttribute("aria-controls", "quotes-" + sid);
+    button.textContent = expanded ? "折りたたむ ▴" : ("残り " + remaining + "件をすべて表示 ▾");
+    button.addEventListener("click", function () {
+      var fromBottom = expanded && extraClass === "fold-less-foot";
+      var cardBefore = fromBottom ? document.querySelector('[data-source-id="' + sid + '"]') : null;
+      var topBefore = cardBefore && typeof cardBefore.getBoundingClientRect === "function"
+        ? cardBefore.getBoundingClientRect().top
+        : 0;
+      if (expanded) state.expandedSources.delete(sid);
+      else state.expandedSources.add(sid);
+      render();
+      if (fromBottom && topBefore < 0) {
+        var card = document.querySelector('[data-source-id="' + sid + '"]');
+        if (card && card.scrollIntoView) {
+          card.scrollIntoView({ block: "nearest" });
+          if (typeof card.getBoundingClientRect === "function" && card.getBoundingClientRect().top < 0) {
+            card.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+    });
+    return button;
+  }
+
+  function nextSourceButton(nextId) {
+    var button = el("button", "next-source");
+    button.type = "button";
+    button.textContent = "次の引用元へ ↓";
+    button.addEventListener("click", function () {
+      if (!nextId) return;
+      var target = document.querySelector('[data-source-id="' + nextId + '"]');
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return button;
+  }
+
   function quoteCard(quote, embedSource) {
     var art = el("article", embedSource ? "post" : "quote");
     var kicker = el("p", "kicker kicker-quote");
@@ -611,23 +656,40 @@
       return;
     }
     if (state.view === "grouped") {
-      grouped(rows).forEach(function (group) {
+      var groups = grouped(rows);
+      groups.forEach(function (group, index) {
         var stats = statsOf(group.id);
         var burst = stats.accounts >= 5 ? " burst-hot" : (stats.accounts >= 2 ? " burst-warm" : "");
-        var wrap = el("section", "group split" + burst);
+        var canFold = group.quotes.length >= 2;
+        var expanded = isGroupExpanded(group.id, group.quotes.length);
+        var wrap = el("section", "group split" + burst + (canFold ? (expanded ? " is-expanded" : " is-collapsed") : ""));
         wrap.setAttribute("data-source-id", group.id);
         var banner = el("div", "group-banner");
         var badge = el("div", quotingBadgeClass(stats.accounts));
         badge.textContent = quotingBadgeText(stats);
         banner.appendChild(badge);
+        if (index < groups.length - 1) banner.appendChild(nextSourceButton(groups[index + 1].id));
         var left = el("div", "col-source");
         left.appendChild(sourceCard(group.source, false));
         var right = el("div", "col-quotes");
-        var head = el("p", "quotes-head");
-        head.textContent = "引用ポスト（" + fmtNum(group.quotes.length) + "件）";
+        var head = el("div", "quotes-head");
+        var headLabel = el("p", "quotes-head-label");
+        headLabel.textContent = "引用ポスト（" + fmtNum(group.quotes.length) + "件）";
+        head.appendChild(headLabel);
+        if (canFold && expanded) head.appendChild(foldButton(group.id, true, 0, "fold-less-head"));
         var list = el("div", "quotes");
-        group.quotes.forEach(function (quote) { list.appendChild(quoteCard(quote, false)); });
+        list.setAttribute("id", "quotes-" + group.id);
+        var shownQuotes = expanded ? group.quotes : group.quotes.slice(0, 1);
+        shownQuotes.forEach(function (quote) { list.appendChild(quoteCard(quote, false)); });
         right.append(quotingStrip(stats), head, list);
+        if (canFold) {
+          right.appendChild(expanded
+            ? foldButton(group.id, true, 0, "fold-less-foot")
+            : foldButton(group.id, false, group.quotes.length - 1));
+        }
+        var end = el("div", "quotes-end");
+        end.textContent = "この引用元はここまで";
+        right.appendChild(end);
         wrap.append(banner, left, right);
         out.appendChild(wrap);
       });

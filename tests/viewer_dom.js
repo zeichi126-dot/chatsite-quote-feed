@@ -73,7 +73,13 @@ class FakeNode {
     (this.listeners[type] || []).forEach((fn) => fn(ev || { target: this }));
   }
   click() { this.dispatch("click", { target: this }); }
-  scrollIntoView() { this.scrolled = true; }
+  scrollIntoView(opts) {
+    this.scrolled = true;
+    this.scrollOpts = opts || null;
+  }
+  getBoundingClientRect() {
+    return this.rect || { top: 0, bottom: 100, left: 0, right: 100, width: 100, height: 100 };
+  }
   querySelector(sel) {
     const all = this.querySelectorAll(sel);
     return all.length ? all[0] : null;
@@ -131,7 +137,8 @@ function loadViewer() {
     Number,
     String,
     Object,
-    RegExp
+    RegExp,
+    Set
   };
   context.window.document = document;
   vm.runInNewContext(appJs, context);
@@ -189,6 +196,88 @@ async function main() {
   ["@acctB", "@acctC", "@acctD", "@acctE"].forEach((h) => {
     assert(pills.indexOf(h) !== -1, "missing strip pill " + h);
   });
+
+  function quoteCount(group) {
+    return group.querySelectorAll(".quote").length;
+  }
+  function foldMore(group) {
+    return group.querySelector(".fold-more");
+  }
+  function foldLess(group) {
+    return group.querySelectorAll(".fold-less");
+  }
+  function nextBtn(group) {
+    return group.querySelector(".next-source");
+  }
+
+  assert(quoteCount(hot) === 1, "collapsed 6-quote group should show only the first quote, got " + quoteCount(hot));
+  const hotMore = foldMore(hot);
+  assert(hotMore, "2+ quote group should show expand button");
+  assert(hotMore.textContent === "残り 5件をすべて表示 ▾", "expand label was " + hotMore.textContent);
+  assert(hotMore.getAttribute("aria-expanded") === "false", "collapsed expand button should be aria-expanded=false");
+  assert(foldLess(hot).length === 0, "collapsed group should not show collapse buttons");
+  assert(hot.querySelector(".acct-strip"), "account strip should stay visible while collapsed");
+  assert(hot.querySelector(".quotes-end"), "group should show a quotes-end boundary");
+
+  const warm = initial.find((g) => g.getAttribute("data-source-id") === "200");
+  assert(warm && quoteCount(warm) === 1, "collapsed 3-quote group should show 1 quote");
+  assert(foldMore(warm) && foldMore(warm).textContent === "残り 2件をすべて表示 ▾", "3-quote expand label mismatch");
+
+  const pair = initial.find((g) => g.getAttribute("data-source-id") === "400");
+  assert(pair && quoteCount(pair) === 1, "collapsed 2-quote group should show 1 quote");
+  assert(foldMore(pair) && foldMore(pair).textContent === "残り 1件をすべて表示 ▾", "2-quote expand label mismatch");
+
+  const single = initial.find((g) => g.getAttribute("data-source-id") === "300");
+  assert(single && quoteCount(single) === 1, "1-quote group should show its quote");
+  assert(!foldMore(single) && foldLess(single).length === 0, "1-quote source should not show a fold button");
+
+  initial.forEach((g, i) => {
+    const btn = nextBtn(g);
+    if (i < initial.length - 1) {
+      assert(btn && btn.textContent === "次の引用元へ ↓", "non-last group missing next-source button");
+    } else {
+      assert(!btn, "last group should omit next-source button");
+    }
+  });
+
+  hotMore.click();
+  const hotOpen = groups(ids).find((g) => g.getAttribute("data-source-id") === "100");
+  assert(quoteCount(hotOpen) === 6, "expanded group should show all quotes, got " + quoteCount(hotOpen));
+  assert(!foldMore(hotOpen), "expanded group should hide expand button");
+  const openLess = foldLess(hotOpen);
+  assert(openLess.length >= 2, "expanded group should show collapse buttons at both ends");
+  assert(openLess.every((n) => n.textContent === "折りたたむ ▴"), "collapse label mismatch");
+  assert(openLess.every((n) => n.getAttribute("aria-expanded") === "true"), "expanded collapse buttons should be aria-expanded=true");
+
+  ids.sort.value = "quoting_accounts";
+  ids.sort.dispatch("change");
+  const hotAfterSort = groups(ids).find((g) => g.getAttribute("data-source-id") === "100");
+  assert(quoteCount(hotAfterSort) === 6, "expanded state should survive sorting");
+
+  const foot = foldLess(hotAfterSort).find((n) => (" " + n.className + " ").indexOf(" fold-less-foot ") !== -1);
+  assert(foot, "expanded group missing bottom collapse button");
+  hotAfterSort.rect = { top: -40, bottom: 800, left: 0, right: 100, width: 100, height: 840 };
+  foot.click();
+  const hotClosed = groups(ids).find((g) => g.getAttribute("data-source-id") === "100");
+  assert(quoteCount(hotClosed) === 1, "collapsing should return to 1 quote");
+  assert(foldMore(hotClosed), "collapsed group should restore expand button");
+  assert(hotClosed.scrolled, "bottom collapse should bring an offscreen card top back into view");
+  assert(hotClosed.scrollOpts && (hotClosed.scrollOpts.block === "nearest" || hotClosed.scrollOpts.block === "start"), "bottom collapse should scroll the card back into view");
+
+  const skip = nextBtn(groups(ids)[0]);
+  skip.click();
+  const skipped = groups(ids)[1];
+  assert(skipped.scrolled, "next-source button should scroll the following group into view");
+  assert(skipped.scrollOpts && skipped.scrollOpts.block === "start", "next-source should scroll with block start");
+
+  ids.account.value = "acctB";
+  ids.account.dispatch("input", { target: ids.account });
+  const narrowed = groups(ids);
+  assert(narrowed.length === 1 && narrowed[0].getAttribute("data-source-id") === "100", "acctB filter should leave source 100");
+  assert(quoteCount(narrowed[0]) === 1, "narrowed group should show its remaining quote");
+  assert(!foldMore(narrowed[0]) && foldLess(narrowed[0]).length === 0, "filter down to 1 quote should hide fold button");
+  ids.account.value = "";
+  ids.account.dispatch("input", { target: ids.account });
 
   ids.sort.value = "quoting_accounts";
   ids.sort.dispatch("change");
