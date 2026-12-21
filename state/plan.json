@@ -1,5 +1,156 @@
 {
- "run_id": "20261221T083032Z-712adf",
- "round": 2,
- "calls": {}
+ "run_id": "20261221T084403Z-72f3fd",
+ "round": 1,
+ "calls": {
+  "C1": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134086133848154336",
+   "call_id": "C1"
+  },
+  "C2": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134084295258149082",
+   "call_id": "C2"
+  },
+  "C3": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134083369051042050",
+   "call_id": "C3"
+  },
+  "C4": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067573436379521",
+   "call_id": "C4"
+  },
+  "C5": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067537356923174",
+   "call_id": "C5"
+  },
+  "C6": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067493958451215",
+   "call_id": "C6"
+  },
+  "C7": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067351129887018",
+   "call_id": "C7"
+  },
+  "C8": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067303532880268",
+   "call_id": "C8"
+  },
+  "C9": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067247916478870",
+   "call_id": "C9"
+  },
+  "C10": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067201200332881",
+   "call_id": "C10"
+  },
+  "C11": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067163036356778",
+   "call_id": "C11"
+  },
+  "C12": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067067502678321",
+   "call_id": "C12"
+  },
+  "C13": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134067020149014890",
+   "call_id": "C13"
+  },
+  "C14": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134066841442234708",
+   "call_id": "C14"
+  },
+  "C15": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134056524846969035",
+   "call_id": "C15"
+  },
+  "C16": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134055673361240513",
+   "call_id": "C16"
+  },
+  "C17": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134054532762198180",
+   "call_id": "C17"
+  },
+  "C18": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134051010947760330",
+   "call_id": "C18"
+  },
+  "C19": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134050659641258327",
+   "call_id": "C19"
+  },
+  "C20": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134050340425416919",
+   "call_id": "C20"
+  },
+  "C21": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134047111104872584",
+   "call_id": "C21"
+  },
+  "C22": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134045459773866313",
+   "call_id": "C22"
+  },
+  "C23": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134044697576587398",
+   "call_id": "C23"
+  },
+  "C24": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134044304297656503",
+   "call_id": "C24"
+  },
+  "C25": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2134043790046629948",
+   "call_id": "C25"
+  }
+ }
 }
