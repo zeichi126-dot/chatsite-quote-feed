@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 DEFAULT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JST = timezone(timedelta(hours=9))
 
-ROUND_HARD_MAX = 8
+ROUND_HARD_MAX = 15
 BATCH_HARD_MAX = 25
 
 DEFAULTS = {
@@ -27,16 +27,19 @@ DEFAULTS = {
     "exclude_self_quotes": True,
     "promo_hashtags": [],
     "promo_profile_keywords": [],
+    "promo_phrases": [],
     "exclude_phrases": [],
     "max_results": 25,
     "max_pages_per_post": 1,
-    "promo_burst_minutes": 15,
+    "promo_burst_minutes": 30,
+    "promo_burst_long_minutes": 120,
+    "promo_burst_long_min_accounts": 3,
     "max_quotes": 5000,
     "max_feed_bytes": 19_500_000,
     "budget": {
-        "daily_calls": 60,
-        "max_calls_per_round": 6,
-        "max_calls_per_run": 6,
+        "daily_calls": 150,
+        "max_calls_per_round": 15,
+        "max_calls_per_run": 15,
         "account_reserve": 300,
     },
 }
@@ -202,12 +205,15 @@ def normalize_config(raw):
     cfg["source_feed_url"] = str(cfg.get("source_feed_url") or DEFAULTS["source_feed_url"])
     cfg["promo_hashtags"] = _str_list(cfg.get("promo_hashtags"))
     cfg["promo_profile_keywords"] = _str_list(cfg.get("promo_profile_keywords"))
+    cfg["promo_phrases"] = _str_list(cfg.get("promo_phrases"))
     cfg["exclude_phrases"] = _str_list(cfg.get("exclude_phrases"))
     cfg["require_japanese"] = bool(cfg.get("require_japanese", True))
     cfg["exclude_self_quotes"] = bool(cfg.get("exclude_self_quotes", True))
     cfg["max_results"] = max(1, min(BATCH_HARD_MAX, int(cfg["max_results"])))
     cfg["max_pages_per_post"] = max(1, int(cfg["max_pages_per_post"]))
     cfg["promo_burst_minutes"] = max(1, float(cfg["promo_burst_minutes"]))
+    cfg["promo_burst_long_minutes"] = max(1, float(cfg.get("promo_burst_long_minutes") or 120))
+    cfg["promo_burst_long_min_accounts"] = max(2, int(cfg.get("promo_burst_long_min_accounts") or 3))
     cfg["max_quotes"] = max(1, int(cfg["max_quotes"]))
     cfg["max_feed_bytes"] = max(1000, int(cfg["max_feed_bytes"]))
     b = cfg["budget"]

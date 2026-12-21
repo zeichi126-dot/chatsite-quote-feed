@@ -152,6 +152,21 @@ def _texts(obj):
     return out
 
 
+X_STATUS_URL_RE = re.compile(
+    r"https?://(?:www\.)?(?:x|twitter)\.com/[A-Za-z0-9_]+/status/\d+(?:/(?:photo|video)/\d+)?/?",
+    re.I,
+)
+
+
+def strip_x_status_urls(text):
+    """Drop X status / photo / video URLs from displayed quote text."""
+    cleaned = X_STATUS_URL_RE.sub("", text or "")
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    return cleaned.strip()
+
+
 def display_text(post):
     if not isinstance(post, dict):
         return ""

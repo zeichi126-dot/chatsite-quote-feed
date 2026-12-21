@@ -11,8 +11,11 @@
     external_link: "外部リンク",
     repeat_quoter: "複数引用",
     promo_burst: "同時宣伝",
-    promo_profile: "宣伝プロフ"
+    promo_profile: "宣伝プロフ",
+    promo_phrase: "宣伝フレーズ",
+    bot_handle_jp: "botハンドル"
   };
+  var X_STATUS_URL = /https?:\/\/(?:www\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+(?:\/(?:photo|video)\/\d+)?\/?/gi;
   var state = {
     quotes: [],
     generatedAt: "",
@@ -54,6 +57,48 @@
 
   function httpHref(url) {
     return /^https?:\/\/\S+$/i.test(url || "") ? url : "";
+  }
+
+  function cleanDisplayText(text) {
+    return String(text || "")
+      .replace(X_STATUS_URL, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+
+  function escapeRegExp(text) {
+    return String(text || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function cleanQuoteBody(quote) {
+    var text = cleanDisplayText(quote.text || "");
+    (quote.hashtags || []).forEach(function (tag) {
+      if (!tag) return;
+      text = text.replace(new RegExp("[#＃]" + escapeRegExp(tag), "g"), "");
+    });
+    return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  }
+
+  function normUrl(url) {
+    return String(url || "").replace(/\/+(\?|#|$)/, "$1").replace(/\/$/, "");
+  }
+
+  function cleanSourceBody(src) {
+    var siteNorms = {};
+    (src.sites || []).forEach(function (site) {
+      if (site && site.url) siteNorms[normUrl(site.url)] = true;
+    });
+    var kept = [];
+    cleanDisplayText(src.text || "").split("\n").forEach(function (line) {
+      var stripped = line.replace(/https?:\/\/\S+/gi, function (raw) {
+        var trimmed = raw.replace(/[.,);:!?\"'」』、。>\]]+$/, "");
+        return siteNorms[normUrl(trimmed)] ? "" : raw;
+      }).replace(/[ \t]{2,}/g, " ").trim();
+      if (stripped) kept.push(stripped);
+    });
+    return kept.join("\n");
   }
 
   function sourceOf(quote) {
@@ -180,7 +225,7 @@
     bar.textContent = "";
     var button = el("button");
     button.type = "button";
-    button.textContent = "新着（24時間以内）";
+    button.textContent = "24時間以内";
     button.className = state.recent ? "on" : "";
     button.setAttribute("aria-pressed", state.recent ? "true" : "false");
     button.addEventListener("click", function () {
@@ -188,15 +233,18 @@
       render();
     });
     bar.appendChild(button);
-    if (state.account || state.hashtag) {
+    if (state.account || state.hashtag || state.q || state.recent) {
       var clear = el("button");
       clear.type = "button";
       clear.textContent = "絞り込みを解除";
       clear.addEventListener("click", function () {
         state.account = "";
         state.hashtag = "";
+        state.q = "";
+        state.recent = false;
         document.getElementById("account").value = "";
         document.getElementById("hashtag").value = "";
+        document.getElementById("q").value = "";
         render();
       });
       bar.appendChild(clear);
@@ -204,20 +252,20 @@
   }
 
   function sortbar() {
-    var bar = document.getElementById("sortbar");
-    bar.textContent = "";
-    SORTS.forEach(function (item) {
-      var button = el("button");
-      button.type = "button";
-      button.textContent = item.label;
-      button.className = state.sort === item.key ? "on" : "";
-      button.setAttribute("aria-pressed", state.sort === item.key ? "true" : "false");
-      button.addEventListener("click", function () {
-        state.sort = item.key;
+    var sel = document.getElementById("sort");
+    if (!sel.options.length) {
+      SORTS.forEach(function (item) {
+        var opt = el("option");
+        opt.value = item.key;
+        opt.textContent = item.label;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", function () {
+        state.sort = sel.value || "ingested_at";
         render();
       });
-      bar.appendChild(button);
-    });
+    }
+    sel.value = state.sort;
   }
 
   function fillLists() {
@@ -342,20 +390,20 @@
   }
 
   function sourceCard(src, compact) {
-    var box = el("div", compact ? "srcbox" : "");
+    var box = el("div", compact ? "srcbox" : "srcpane");
     var kicker = el("p", "kicker");
     kicker.textContent = "引用元ポスト";
     var head = el("div", "head");
     head.append(avatar(src.name, src.handle), whoBlock(src.name, src.handle, src.posted_at));
     var mets = metrics([
-      ["imp", "インプレッション", src.impressions],
+      ["imp", "インプ", src.impressions],
       ["", "引用", src.quotes]
     ]);
     var body = el("div", "body");
-    body.textContent = src.text || "";
+    body.textContent = cleanSourceBody(src);
     box.append(kicker, head, mets, body, sitesList(src.sites));
     var actions = el("div", "actions");
-    var link = openLink(src.url, "引用元を開く");
+    var link = openLink(src.url, "Xで開く");
     if (link) actions.appendChild(link);
     box.appendChild(actions);
     return box;
@@ -363,7 +411,7 @@
 
   function quoteCard(quote, embedSource) {
     var art = el("article", embedSource ? "post" : "quote");
-    var kicker = el("p", "kicker quote");
+    var kicker = el("p", "kicker kicker-quote");
     kicker.textContent = "引用ポスト";
     var head = el("div", "head");
     head.append(avatar(quote.name, quote.handle), whoBlock(quote.name, quote.handle, quote.posted_at, function (handle) {
@@ -372,11 +420,12 @@
       render();
     }));
     var mets = metrics([
-      ["imp", "インプレッション", quote.impressions],
-      ["", "いいね", quote.likes]
+      ["imp", "インプ", quote.impressions],
+      ["", "いいね", quote.likes],
+      ["", "引用", quote.quotes]
     ]);
     var body = el("div", "body");
-    body.textContent = quote.text || "";
+    body.textContent = cleanQuoteBody(quote);
     var badges = el("div", "badges");
     (quote.signals || []).forEach(function (sig) {
       var b = el("span", "badge");
@@ -398,7 +447,7 @@
     art.append(kicker, head, mets, body, badges, tags);
     if (embedSource) art.appendChild(sourceCard(sourceOf(quote), true));
     var actions = el("div", "actions");
-    var link = openLink(quote.url, "引用ポストを開く");
+    var link = openLink(quote.url, "Xで開く");
     if (link) actions.appendChild(link);
     art.appendChild(actions);
     return art;
@@ -427,11 +476,16 @@
     }
     if (state.view === "grouped") {
       grouped(rows).forEach(function (group) {
-        var wrap = el("section", "group");
-        wrap.appendChild(sourceCard(group.source, false));
+        var wrap = el("section", "group split");
+        var left = el("div", "col-source");
+        left.appendChild(sourceCard(group.source, false));
+        var right = el("div", "col-quotes");
+        var head = el("p", "quotes-head");
+        head.textContent = "引用ポスト（" + fmtNum(group.quotes.length) + "件）";
         var list = el("div", "quotes");
         group.quotes.forEach(function (quote) { list.appendChild(quoteCard(quote, false)); });
-        wrap.appendChild(list);
+        right.append(head, list);
+        wrap.append(left, right);
         out.appendChild(wrap);
       });
     } else {
@@ -468,7 +522,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   window.addEventListener("scroll", function () {
-    document.getElementById("top").style.display = window.scrollY > 600 ? "grid" : "";
+    document.getElementById("top").classList.toggle("show", window.scrollY > 600);
   }, { passive: true });
 
   fetch("./data/chatsite-quote-feed.json", { cache: "no-store" })

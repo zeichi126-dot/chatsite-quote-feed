@@ -4,7 +4,7 @@
 
 X のデータは **`x` MCP の `CallDynamicTool` だけ** から取る。スクリプトは X を呼ばない。スクリプトが呼び出し計画を出し、あなたが実行し、スクリプトが結果をマージする。キー、トークン、パスワード、Cookie をリポジトリに置かない。紹介されているサイトの URL を開かない。ページもファイルも取得しない。引用元の一覧は chatsite-feed の JSON から読む。
 
-予算はスクリプトに入っている（UTC の 1 日あたり最大 60 回、1 回の実行は最大 6 回、同時に出すのは最大 6 回、1 呼び出し 25 件まで）。アカウントの「今日の残り」が 300 未満の呼び出しは出さない。上書きしない。計画に従う。計画に無い id を、気を利かせて追加で取得しない。引用数が 0 の投稿を取りにいかない。
+予算はスクリプトに入っている（UTC の 1 日あたり最大 150 回、1 回の実行は最大 15 回、同時に出すのは最大 15 回、1 呼び出し 25 件まで）。アカウントの「今日の残り」が 300 未満の呼び出しは出さない。上書きしない。計画に従う。計画に無い id を、気を利かせて追加で取得しない。引用数が 0 の投稿を取りにいかない。
 
 標準エラーの次の行が、その回で使った X の呼び出し回数である。
 
@@ -32,7 +32,7 @@ cd /workspace/chatsite-quote-feed && git pull -q --rebase --autostash origin mai
 
 JSON が 1 行出る。`{"run_id", "round", "done", "next_step", "calls": [{"call_id","tool","arguments"}, ...]}`。`queued` は、まだ取る引用元の数。
 
-- `"done": true` なら、スクリプトがすでに publish している。この回は終わり。理由が `account-reserve` のときは、今日の残りが 300 未満なので X を呼ばない。`budget` のときは、この収集の 1 日 60 回を使い切っている。どちらも次の実行まで待つ。
+- `"done": true` なら、スクリプトがすでに publish している。この回は終わり。理由が `account-reserve` のときは、今日の残りが 300 未満なので X を呼ばない。`budget` のときは、この収集の 1 日 150 回を使い切っている。どちらも次の実行まで待つ。
 - `"calls"` が空で `"wait_seconds"` があるときは、分の上限で止まっている。**60 秒待って** `python3 bin/plan.py` を実行する。`--new-run` は付けない。
 
 ## Step 2: 並んだ X の呼び出しを、1 回の並列バッチで実行する
@@ -74,8 +74,8 @@ cd /workspace/chatsite-quote-feed && python3 bin/ingest.py --publish-if-done C1=
 
 ## スクリプトがすること（参照）
 
-- `bin/plan.py`: chatsite-feed を同期する。引用数 0 は飛ばす。(1) 新しく現れた引用元、または確認後に引用数が増えた引用元を、新しい順。(2) まだ見ていない引用元を、投稿が新しい順。`get_posts_quoted_posts` を 1 引用元 1 回。`max_results` は 25、`exclude` は `retweets`、`expansions` は `author_id` と `referenced_posts`。今日の残りが 300 未満、またはこの収集の 60 回を使い切っていたら、呼び出しは出さない。
-- `bin/ingest.py`: 結果ファイルを読む（切れているときは `Full text:` の先を読む）。`referenced_tweets` と `referenced_posts`、`repost_count` と `retweet_count` の両方を扱う。予算と「X reads left」の行を数える。リポスト、自分の引用、日本語が無い引用、未成年・盗撮の語句は捨てる。宣伝のシグナルが 1 つ以上ある引用だけ残す。`data/chatsite-quote-feed.json` を全体書き直す。
+- `bin/plan.py`: chatsite-feed を同期する。引用数 0 は飛ばす。(1) 新しく現れた引用元、または確認後に引用数が増えた引用元を、新しい順。(2) まだ見ていない引用元を、投稿が新しい順。`get_posts_quoted_posts` を 1 引用元 1 回。`max_results` は 25、`exclude` は `retweets`、`expansions` は `author_id` と `referenced_posts`。`post.fields` に `referenced_posts` は入れない。今日の残りが 300 未満、またはこの収集の 150 回を使い切っていたら、呼び出しは出さない。
+- `bin/ingest.py`: 結果ファイルを読む（切れているときは `Full text:` の先を読む）。`referenced_tweets` と `referenced_posts`、`repost_count` と `retweet_count` の両方を扱う。予算と「X reads left」の行を数える。リポスト、自分の引用、日本語が無い引用、未成年・盗撮の語句は捨てる。宣伝のシグナルが 1 つ以上ある引用だけ残す。`--rebuild` は `state/quotes.json` の保存済み引用を再分類し、X は呼ばない。`data/chatsite-quote-feed.json` を全体書き直す。
 - 状態: `state/state.json`（予算、実行、引用したアカウント）、`state/sources.json`（引用元の確認状況）、`state/quotes.json`、`state/seen.json`、`state/plan.json`。
 
 閲覧ページはリポジトリ直下の `index.html` です。`bin/publish.sh` は `data`、`state`、`status.json`、`muse.txt`、`muse.html`、`muse/`、それに `index.html` の MUSE-DATA ブロックを push します。閲覧ページの見た目（マークアップ、`styles.css`、`app.js`）は変えません。

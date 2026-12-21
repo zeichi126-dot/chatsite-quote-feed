@@ -92,17 +92,24 @@ class QueueOrderTest(unittest.TestCase):
         self.assertEqual(args["expansions"], ["author_id", "referenced_posts"])
         self.assertNotIn("referenced_tweets.id", args["expansions"])
         self.assertNotIn("referenced_tweets", args.get("post.fields") or [])
-        self.assertIn("referenced_posts", args.get("post.fields") or [])
+        self.assertNotIn("referenced_posts", args.get("post.fields") or [])
+        self.assertIn("referenced_posts", args.get("expansions") or [])
 
-    def test_round_caps_at_six(self):
+    def test_round_caps_at_fifteen(self):
         sources = {}
-        for i in range(10):
+        for i in range(20):
             pid = str(1000 + i)
             sources[pid] = rec(pid, 2, "2026-12-20T10:00:00+09:00", "2026-12-19T10:%02d:00+09:00" % i)
         st, c, sources = armed(sources)
         calls, info = make_plan(st, sources, NOW, c)
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 15)
         self.assertFalse(info["done"])
+
+    def test_post_fields_omit_referenced_posts(self):
+        from plan import POST_FIELDS, EXPANSIONS
+        self.assertNotIn("referenced_posts", POST_FIELDS)
+        self.assertNotIn("referenced_tweets", POST_FIELDS)
+        self.assertIn("referenced_posts", EXPANSIONS)
 
     def test_no_call_when_reads_left_below_reserve(self):
         sources = {"1": rec("1", 2, "2026-12-20T10:00:00+09:00", "2026-12-20T09:00:00+09:00")}
@@ -115,6 +122,7 @@ class QueueOrderTest(unittest.TestCase):
         args = quoted_arguments("99", load_config())
         self.assertEqual(args["exclude"], ["retweets"])
         self.assertEqual(args["expansions"], ["author_id", "referenced_posts"])
+        self.assertNotIn("referenced_posts", args.get("post.fields") or [])
 
 
 if __name__ == "__main__":

@@ -25,9 +25,9 @@ from common import (Lock, _atomic_write, block_reason, budget_remaining_today, b
                     jst_iso, load_all, load_config, log, minute_cap, now_utc, parse_iso,
                     plan_file, report_calls, save_all, sync_sources)
 
-# referenced_posts (not referenced_tweets.id) keeps CallDynamicTool and TS
-# routine scripts compatible. Do not put referenced_tweets in post.fields.
-POST_FIELDS = ["created_at", "entities", "public_metrics", "note_post", "text", "id", "lang", "referenced_posts"]
+# referenced_posts belongs in expansions. The x connector rejects it inside
+# post.fields. Do not put referenced_tweets in post.fields either.
+POST_FIELDS = ["created_at", "entities", "public_metrics", "note_post", "text", "id", "lang"]
 EXPANSIONS = ["author_id", "referenced_posts"]
 USER_FIELDS = ["username", "name", "id", "description", "url", "profile_image_url"]
 
