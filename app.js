@@ -4,7 +4,8 @@
     { key: "ingested_at", label: "新着順（取り込み順）" },
     { key: "posted_at", label: "引用投稿が新しい順" },
     { key: "impressions", label: "引用ポストのインプ順" },
-    { key: "source_impressions", label: "引用元のインプ順" }
+    { key: "source_impressions", label: "引用元のインプ順" },
+    { key: "quoting_accounts", label: "引用垢数が多い順" }
   ];
   var SIGNAL_LABEL = {
     promo_hashtag: "宣伝タグ",
@@ -27,7 +28,10 @@
     q: "",
     account: "",
     hashtag: "",
-    recent: false
+    recent: false,
+    multiAccount: false,
+    sourceStats: {},
+    focusSource: ""
   };
 
   function el(tag, cls) {
@@ -105,6 +109,82 @@
     return quote && quote.source && typeof quote.source === "object" ? quote.source : {};
   }
 
+  function sourceIdOf(quote) {
+    return String(sourceOf(quote).id || "");
+  }
+
+  function rebuildSourceStats() {
+    var map = {};
+    state.quotes.forEach(function (quote) {
+      var sid = sourceIdOf(quote);
+      if (!sid) return;
+      var stats = map[sid];
+      if (!stats) {
+        stats = { accounts: 0, total: 0, newest: 0, byHandle: {}, order: [] };
+        map[sid] = stats;
+      }
+      stats.total += 1;
+      var when = parseWhen(quote.posted_at) || parseWhen(quote.ingested_at);
+      if (when > stats.newest) stats.newest = when;
+      var handle = String(quote.handle || "");
+      var key = handle.toLowerCase();
+      if (!key) return;
+      if (!stats.byHandle[key]) {
+        stats.byHandle[key] = { handle: handle, count: 0 };
+        stats.order.push(key);
+      }
+      stats.byHandle[key].count += 1;
+    });
+    Object.keys(map).forEach(function (sid) {
+      var stats = map[sid];
+      stats.accounts = stats.order.length;
+      stats.order.sort(function (a, b) {
+        var diff = stats.byHandle[b].count - stats.byHandle[a].count;
+        if (diff) return diff;
+        return a < b ? -1 : 1;
+      });
+    });
+    state.sourceStats = map;
+  }
+
+  function statsOf(sid) {
+    return (state.sourceStats && state.sourceStats[sid]) || {
+      accounts: 0, total: 0, newest: 0, byHandle: {}, order: []
+    };
+  }
+
+  function quotingBadgeText(stats) {
+    var n = stats.accounts || 0;
+    var total = stats.total || 0;
+    if (total > n) return n + "垢・" + total + "件の引用";
+    return n + "垢が引用";
+  }
+
+  function quotingBadgeClass(n) {
+    if (n >= 5) return "acct-badge hot";
+    if (n >= 2) return "acct-badge warm";
+    return "acct-badge";
+  }
+
+  function quotingStrip(stats) {
+    var row = el("div", "acct-strip");
+    row.setAttribute("aria-label", "引用したアカウント");
+    stats.order.forEach(function (key) {
+      var item = stats.byHandle[key];
+      var on = state.account.replace(/^@/, "").toLowerCase() === key;
+      var button = el("button", "acct-pill" + (on ? " on" : ""));
+      button.type = "button";
+      button.textContent = "@" + item.handle + (item.count > 1 ? " ×" + item.count : "");
+      button.addEventListener("click", function () {
+        state.account = item.handle;
+        document.getElementById("account").value = state.account;
+        render();
+      });
+      row.appendChild(button);
+    });
+    return row;
+  }
+
   function parseWhen(iso) {
     var t = Date.parse(iso || "");
     return Number.isFinite(t) ? t : 0;
@@ -117,6 +197,7 @@
 
   function matches(quote) {
     if (state.recent && !isRecent(quote)) return false;
+    if (state.multiAccount && statsOf(sourceIdOf(quote)).accounts < 2) return false;
     var acct = state.account.trim().replace(/^@/, "").toLowerCase();
     if (acct && String(quote.handle || "").toLowerCase().indexOf(acct) === -1) return false;
     var tag = state.hashtag.trim().replace(/^#/, "").toLowerCase();
@@ -147,6 +228,16 @@
   }
 
   function compareQuotes(a, b) {
+    if (state.sort === "quoting_accounts") {
+      var sa = statsOf(sourceIdOf(a));
+      var sb = statsOf(sourceIdOf(b));
+      if (sa.accounts !== sb.accounts) return sb.accounts - sa.accounts;
+      if (sa.total !== sb.total) return sb.total - sa.total;
+      var at = parseWhen(a.posted_at) || parseWhen(a.ingested_at);
+      var bt = parseWhen(b.posted_at) || parseWhen(b.ingested_at);
+      if (at !== bt) return bt - at;
+      return (a.id || "") < (b.id || "") ? 1 : -1;
+    }
     var av = sortValue(a, state.sort);
     var bv = sortValue(b, state.sort);
     if (av < bv) return 1;
@@ -164,7 +255,7 @@
     rows.forEach(function (quote) {
       var sid = String(sourceOf(quote).id || "");
       if (!map[sid]) {
-        map[sid] = { source: sourceOf(quote), quotes: [] };
+        map[sid] = { id: sid, source: sourceOf(quote), quotes: [] };
         order.push(sid);
       }
       map[sid].quotes.push(quote);
@@ -174,6 +265,13 @@
       var gb = map[b];
       if (state.sort === "source_impressions") {
         return (Number(gb.source.impressions) || 0) - (Number(ga.source.impressions) || 0);
+      }
+      if (state.sort === "quoting_accounts") {
+        var sa = statsOf(a);
+        var sb = statsOf(b);
+        if (sa.accounts !== sb.accounts) return sb.accounts - sa.accounts;
+        if (sa.total !== sb.total) return sb.total - sa.total;
+        return (sb.newest || 0) - (sa.newest || 0);
       }
       var qa = ga.quotes[0];
       var qb = gb.quotes[0];
@@ -233,7 +331,29 @@
       render();
     });
     bar.appendChild(button);
-    if (state.account || state.hashtag || state.q || state.recent) {
+    var multi = el("button");
+    multi.type = "button";
+    multi.textContent = "複数垢（2垢以上）";
+    multi.className = state.multiAccount ? "on" : "";
+    multi.setAttribute("aria-pressed", state.multiAccount ? "true" : "false");
+    multi.addEventListener("click", function () {
+      state.multiAccount = !state.multiAccount;
+      render();
+    });
+    bar.appendChild(multi);
+    if (state.account) {
+      var acctChip = el("button", "on");
+      acctChip.type = "button";
+      acctChip.textContent = "@" + state.account.replace(/^@/, "");
+      acctChip.setAttribute("aria-pressed", "true");
+      acctChip.addEventListener("click", function () {
+        state.account = "";
+        document.getElementById("account").value = "";
+        render();
+      });
+      bar.appendChild(acctChip);
+    }
+    if (state.account || state.hashtag || state.q || state.recent || state.multiAccount) {
       var clear = el("button");
       clear.type = "button";
       clear.textContent = "絞り込みを解除";
@@ -242,6 +362,7 @@
         state.hashtag = "";
         state.q = "";
         state.recent = false;
+        state.multiAccount = false;
         document.getElementById("account").value = "";
         document.getElementById("hashtag").value = "";
         document.getElementById("q").value = "";
@@ -393,6 +514,21 @@
     var box = el("div", compact ? "srcbox" : "srcpane");
     var kicker = el("p", "kicker");
     kicker.textContent = "引用元ポスト";
+    box.appendChild(kicker);
+    if (compact) {
+      var stats = statsOf(String(src.id || ""));
+      if (stats.accounts >= 2) {
+        var pill = el("button", "src-multi " + quotingBadgeClass(stats.accounts));
+        pill.type = "button";
+        pill.textContent = "この引用元: " + quotingBadgeText(stats);
+        pill.addEventListener("click", function () {
+          state.view = "grouped";
+          state.focusSource = String(src.id || "");
+          render();
+        });
+        box.appendChild(pill);
+      }
+    }
     var head = el("div", "head");
     head.append(avatar(src.name, src.handle), whoBlock(src.name, src.handle, src.posted_at));
     var mets = metrics([
@@ -401,7 +537,7 @@
     ]);
     var body = el("div", "body");
     body.textContent = cleanSourceBody(src);
-    box.append(kicker, head, mets, body, sitesList(src.sites));
+    box.append(head, mets, body, sitesList(src.sites));
     var actions = el("div", "actions");
     var link = openLink(src.url, "Xで開く");
     if (link) actions.appendChild(link);
@@ -476,7 +612,14 @@
     }
     if (state.view === "grouped") {
       grouped(rows).forEach(function (group) {
-        var wrap = el("section", "group split");
+        var stats = statsOf(group.id);
+        var burst = stats.accounts >= 5 ? " burst-hot" : (stats.accounts >= 2 ? " burst-warm" : "");
+        var wrap = el("section", "group split" + burst);
+        wrap.setAttribute("data-source-id", group.id);
+        var banner = el("div", "group-banner");
+        var badge = el("div", quotingBadgeClass(stats.accounts));
+        badge.textContent = quotingBadgeText(stats);
+        banner.appendChild(badge);
         var left = el("div", "col-source");
         left.appendChild(sourceCard(group.source, false));
         var right = el("div", "col-quotes");
@@ -484,12 +627,20 @@
         head.textContent = "引用ポスト（" + fmtNum(group.quotes.length) + "件）";
         var list = el("div", "quotes");
         group.quotes.forEach(function (quote) { list.appendChild(quoteCard(quote, false)); });
-        right.append(head, list);
-        wrap.append(left, right);
+        right.append(quotingStrip(stats), head, list);
+        wrap.append(banner, left, right);
         out.appendChild(wrap);
       });
     } else {
       rows.forEach(function (quote) { out.appendChild(quoteCard(quote, true)); });
+    }
+    if (state.focusSource) {
+      var sid = state.focusSource;
+      state.focusSource = "";
+      if (/^\d+$/.test(sid)) {
+        var target = document.querySelector('[data-source-id="' + sid + '"]');
+        if (target && target.scrollIntoView) target.scrollIntoView({ block: "start" });
+      }
     }
   }
 
@@ -536,6 +687,7 @@
       state.quoteCount = typeof data.quoteCount === "number" ? data.quoteCount : state.quotes.length;
       state.sourceCount = typeof data.sourceCount === "number" ? data.sourceCount : 0;
       state.accountCount = typeof data.accountCount === "number" ? data.accountCount : 0;
+      rebuildSourceStats();
       render();
     })
     .catch(function (e) {

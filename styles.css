@@ -90,7 +90,7 @@ a { color: var(--link); }
   padding: 6px 10px; min-height: 36px; border: 1px solid var(--bd); border-radius: 10px;
   background: var(--bg); color: var(--fg); font: inherit; font-size: 14px;
 }
-.sortpick select { min-width: 180px; }
+.sortpick select { min-width: 200px; }
 .searchpick input { width: 100%; }
 .more { margin-top: 6px; }
 .more summary {
@@ -119,6 +119,43 @@ a { color: var(--link); }
   background: var(--quote-bg); border-color: var(--quote-bd);
 }
 .group.split { display: flex; flex-direction: column; gap: 12px; }
+.group.burst-warm { border-color: #f59e0b; }
+.group.burst-hot {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 2px rgba(225, 29, 72, .22), var(--sh);
+}
+.group-banner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.acct-badge, .src-multi {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .01em;
+  min-height: 32px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--bd); background: var(--pill); color: var(--mut);
+}
+.src-multi { cursor: pointer; margin: 0 0 8px; }
+.acct-badge.warm, .src-multi.warm {
+  background: #f59e0b; border-color: #d97706; color: #1c1917;
+}
+.acct-badge.hot, .src-multi.hot {
+  background: #e11d48; border-color: #be123c; color: #fff;
+  font-size: 16px; min-height: 38px; padding: 6px 14px;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, .24);
+}
+.acct-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px;
+}
+.acct-pill {
+  font: inherit; font-size: 12px; font-weight: 800; min-height: 30px; padding: 3px 9px;
+  border: 1px solid var(--quote-bd); border-radius: 999px;
+  background: var(--card); color: var(--quote); cursor: pointer;
+}
+.acct-pill.on { background: #9a3412; border-color: #9a3412; color: #fff; }
+@media (prefers-color-scheme: dark) {
+  .group.burst-warm { border-color: #fbbf24; }
+  .group.burst-hot { border-color: #fb7185; }
+  .acct-badge.warm, .src-multi.warm { background: #fbbf24; border-color: #f59e0b; color: #1c1917; }
+  .acct-badge.hot, .src-multi.hot { background: #fb7185; border-color: #e11d48; color: #1c1917; }
+  .acct-pill.on { background: #fdba74; border-color: #fdba74; color: #1c1917; }
+}
 .col-source { min-width: 0; }
 .srcpane, .srcbox {
   background: var(--src-bg); border: 1px solid var(--src-bd); border-radius: 14px; padding: 12px;
@@ -201,6 +238,7 @@ a { color: var(--link); }
     gap: 14px;
     align-items: start;
   }
+  .group-banner { grid-column: 1 / -1; }
   .col-source { position: sticky; top: 10px; }
 }
 @media (max-width: 859px) {
