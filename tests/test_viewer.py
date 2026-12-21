@@ -1,0 +1,44 @@
+"""Viewer UI: quoting-account badges, strips, sort, and multi-account filter."""
+import os
+import subprocess
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class ViewerQuotingAccountsTest(unittest.TestCase):
+    def read(self, name):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_ui_sources_include_quoting_account_scan_features(self):
+        app = self.read("app.js")
+        css = self.read("styles.css")
+        page = self.read("index.html")
+        self.assertIn("引用垢数が多い順", app)
+        self.assertIn("複数垢（2垢以上）", app)
+        self.assertIn("垢が引用", app)
+        self.assertIn("件の引用", app)
+        self.assertIn("この引用元: ", app)
+        self.assertIn("acct-strip", app)
+        self.assertIn("quoting_accounts", app)
+        self.assertIn(".acct-badge.hot", css)
+        self.assertIn(".acct-badge.warm", css)
+        self.assertIn(".acct-strip", css)
+        self.assertIn(".src-multi", css)
+        self.assertEqual(page.count("<!-- MUSE-DATA:START -->"), 1)
+        self.assertEqual(page.count("<!-- MUSE-DATA:END -->"), 1)
+        ui = page[:page.index("<!-- MUSE-DATA:START -->")]
+        self.assertIn('id="quick"', ui)
+        self.assertIn('id="sort"', ui)
+        self.assertIn('src="./app.js"', ui)
+
+    def test_headless_viewer_quoting_account_flow(self):
+        proc = subprocess.run(
+            ["node", os.path.join(ROOT, "tests", "viewer_dom.js")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("viewer quoting-account checks OK", proc.stdout)
