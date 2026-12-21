@@ -21,7 +21,10 @@ PUBLIC = {
 }
 SOURCE_KEYS = {"id", "url", "handle", "name", "posted_at", "impressions", "quotes", "text", "sites"}
 SITE_KEYS = {"url", "label", "title"}
-SIGNALS = {"promo_hashtag", "external_link", "repeat_quoter", "promo_burst", "promo_profile"}
+SIGNALS = {
+    "promo_hashtag", "external_link", "repeat_quoter", "promo_burst",
+    "promo_profile", "promo_phrase", "bot_handle_jp",
+}
 SOFT_MAX_BYTES = 300 * 1024
 HARD_MAX_BYTES = 20 * 1024 * 1024
 PAGES_DATA_URL = "https://zeichi126-dot.github.io/chatsite-quote-feed/data/chatsite-quote-feed.json"

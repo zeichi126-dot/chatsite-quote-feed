@@ -39,6 +39,8 @@ SIGNAL_LABEL = {
     "repeat_quoter": "複数引用",
     "promo_burst": "同時宣伝",
     "promo_profile": "宣伝プロフィール",
+    "promo_phrase": "宣伝フレーズ",
+    "bot_handle_jp": "botハンドル",
 }
 
 

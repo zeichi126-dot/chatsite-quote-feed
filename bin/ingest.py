@@ -17,7 +17,7 @@ from common import (Lock, as_int, budget_roll, jst_iso, load_all, load_config, l
                     parse_iso, plan_file, read_raw, report_calls, save_all, snowflake_time,
                     sync_sources)
 from feed import build_feed, remember_excluded
-from filter import detect_signals, promo_burst_ids, remember_quoter
+from filter import detect_signals, promo_burst_ids, rebuild_quoter_sources, remember_quoter
 from textutil import (clean_avatar, display_text, exclusion_reason, external_urls_of,
                       hashtags_of, is_foreign, is_retweet, quoted_id_of)
 
@@ -162,6 +162,7 @@ def consider(st, sources, quotes, seen, post, users, source, now, cfg):
 
 def reclassify(st, quotes, seen, cfg):
     """Apply affiliate signals, including repeat_quoter and promo_burst across stored quotes."""
+    rebuild_quoter_sources(st, quotes)
     candidates = [q for q in quotes.values() if isinstance(q, dict) and q.get("text")]
     burst = promo_burst_ids(candidates, cfg)
     for q in candidates:
@@ -270,6 +271,9 @@ def main():
                 run["round"] = int(run.get("round") or 0) + 1
             st["run"] = run or None
         else:
+            # Re-run classification on stored quotes so previously ordinary
+            # posts can enter the feed after the rules change. Hard exclusions
+            # (minor / voyeur / RT / self / foreign) stay in seen and are kept.
             reclassify(st, quotes, seen, cfg)
 
         n_quotes, size = build_feed(st, sources, quotes, seen, now, cfg)

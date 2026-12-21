@@ -236,6 +236,93 @@ class IngestFilterTest(unittest.TestCase):
         st = json.load(open(os.path.join(self.tmp, "state", "state.json"), encoding="utf-8"))
         self.assertEqual(st["budget"]["reads_left_today"], 800)
 
+    def test_rebuild_reclassifies_stored_ordinary_quotes(self):
+        from common import load_all, load_config, save_all
+        cfg = load_config()
+        quotes = {
+            "2134145005501755399": {
+                "id": "2134145005501755399",
+                "url": "https://x.com/Laquand58114883/status/2134145005501755399",
+                "handle": "Laquand58114883",
+                "name": "田中くん",
+                "author_id": "1",
+                "posted_at": "2026-12-19T13:33:14+09:00",
+                "ingested_at": "2026-12-21T12:14:37+09:00",
+                "impressions": 0, "likes": 3, "reposts": 0, "replies": 0, "quotes": 0, "bookmarks": 2,
+                "text": "これ知ってる人いる？ https://twitter.com/isaahif/status/2134144879387406556",
+                "hashtags": [],
+                "external_urls": [],
+                "signals": [],
+                "gone": False,
+                "qualified": False,
+                "reason": "ordinary",
+                "source_id": "2134144879387406556",
+                "source": {
+                    "id": "2134144879387406556",
+                    "url": "https://x.com/isaahif/status/2134144879387406556",
+                    "handle": "isaahif",
+                    "name": "Sakura",
+                    "posted_at": "2026-12-19T13:32:44+09:00",
+                    "impressions": 485,
+                    "quotes": 4,
+                    "text": "紹介",
+                    "sites": [],
+                },
+            },
+            "2134146111699046489": {
+                "id": "2134146111699046489",
+                "url": "https://x.com/madorita21/status/2134146111699046489",
+                "handle": "madorita21",
+                "name": "はーと",
+                "author_id": "2",
+                "posted_at": "2026-12-19T13:37:38+09:00",
+                "ingested_at": "2026-12-21T12:14:37+09:00",
+                "impressions": 0, "likes": 3, "reposts": 0, "replies": 0, "quotes": 0, "bookmarks": 3,
+                "text": "ほんとに実在するの？ https://twitter.com/isaahif/status/2134144879387406556",
+                "hashtags": [],
+                "external_urls": [],
+                "signals": [],
+                "gone": False,
+                "qualified": False,
+                "reason": "ordinary",
+                "source_id": "2134144879387406556",
+                "source": {
+                    "id": "2134144879387406556",
+                    "url": "https://x.com/isaahif/status/2134144879387406556",
+                    "handle": "isaahif",
+                    "name": "Sakura",
+                    "posted_at": "2026-12-19T13:32:44+09:00",
+                    "impressions": 485,
+                    "quotes": 4,
+                    "text": "紹介",
+                    "sites": [],
+                },
+            },
+        }
+        seen = {
+            "2134145005501755399": "ordinary",
+            "2134146111699046489": "ordinary",
+            "2134999999999999999": "minor",
+        }
+        st, sources, _quotes, _seen = load_all(cfg)
+        save_all(st, sources, quotes, seen)
+        import ingest
+        argv = sys.argv
+        try:
+            sys.argv = ["ingest.py", "--rebuild", "--no-plan"]
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                ingest.main()
+        finally:
+            sys.argv = argv
+        stored = json.load(open(os.path.join(self.tmp, "state", "quotes.json"), encoding="utf-8"))
+        seen_after = json.load(open(os.path.join(self.tmp, "state", "seen.json"), encoding="utf-8"))
+        self.assertTrue(stored["2134145005501755399"]["qualified"])
+        self.assertTrue(stored["2134146111699046489"]["qualified"])
+        self.assertTrue(stored["2134145005501755399"]["signals"])
+        self.assertEqual(seen_after.get("2134999999999999999"), "minor")
+        feed = json.load(open(os.path.join(self.tmp, "data", "chatsite-quote-feed.json"), encoding="utf-8"))
+        self.assertGreaterEqual(feed["quoteCount"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
