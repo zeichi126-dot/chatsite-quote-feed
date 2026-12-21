@@ -96,7 +96,7 @@
   "max_quotes": 5000,
   "max_feed_bytes": 19500000,
   "budget": {
-    "daily_calls": 150,
+    "daily_calls": 200,
     "max_calls_per_round": 15,
     "max_calls_per_run": 15,
     "account_reserve": 300

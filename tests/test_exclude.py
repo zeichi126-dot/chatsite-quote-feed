@@ -44,7 +44,7 @@ class ExclusionTest(unittest.TestCase):
         self.assertEqual(cfg["exclude_phrases"], [])
         self.assertNotIn("safety_exclusions", cfg)
         self.assertNotIn("minor_terms", cfg)
-        self.assertEqual(cfg["budget"]["daily_calls"], 150)
+        self.assertEqual(cfg["budget"]["daily_calls"], 200)
         self.assertEqual(cfg["budget"]["account_reserve"], 300)
         self.assertEqual(cfg["budget"]["max_calls_per_run"], 15)
         self.assertEqual(cfg["budget"]["max_calls_per_round"], 15)
