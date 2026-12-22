@@ -1,5 +1,30 @@
 {
- "run_id": "20261222T061432Z-431101",
+ "run_id": "20261222T091952Z-8d9132",
  "round": 2,
- "calls": {}
+ "calls": {
+  "C1": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2135114834618323427",
+   "call_id": "C1"
+  },
+  "C2": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2135027618139324807",
+   "call_id": "C2"
+  },
+  "C3": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2135025248148103233",
+   "call_id": "C3"
+  },
+  "C4": {
+   "kind": "quoted",
+   "tool": "get_posts_quoted_posts",
+   "source_id": "2135024694206357707",
+   "call_id": "C4"
+  }
+ }
 }
