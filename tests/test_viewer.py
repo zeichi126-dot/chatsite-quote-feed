@@ -41,7 +41,11 @@ class ViewerQuotingAccountsTest(unittest.TestCase):
         ui = page[:page.index("<!-- MUSE-DATA:START -->")]
         self.assertIn('id="quick"', ui)
         self.assertIn('id="sort"', ui)
+        self.assertIn('id="media"', ui)
         self.assertIn('src="./app.js"', ui)
+        self.assertIn("テキスト引用", app)
+        self.assertIn("画像引用", app)
+        self.assertIn("chatsite_quote_feed_tab_v1", app)
 
     def test_ui_sources_include_hide_and_restore_features(self):
         app = self.read("app.js")
@@ -74,3 +78,4 @@ class ViewerQuotingAccountsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("viewer quoting-account checks OK", proc.stdout)
         self.assertIn("viewer hide checks OK", proc.stdout)
+        self.assertIn("viewer media-tab checks OK", proc.stdout)

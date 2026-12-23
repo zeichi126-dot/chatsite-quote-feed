@@ -71,6 +71,7 @@ a { color: var(--link); }
   background: var(--card); border: 1px solid var(--bd); border-radius: 14px;
   padding: 8px; margin: 8px 0 6px; box-shadow: var(--sh);
 }
+.media-tabs { margin: 0 0 8px; }
 .ctl-main {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
 }
