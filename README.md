@@ -12,6 +12,8 @@ https://zeichi126-dot.github.io/chatsite-quote-feed/
 
 `index.html` が同じ場所の `data/chatsite-quote-feed.json` を読みます。ログイン情報、トークン、Cookie は置いていません。スクリプトは X を呼ばず、紹介されているサイトも開きません。引用元の一覧は chatsite-feed の JSON から読みます。
 
+閲覧ページは引用ポストを **テキスト引用** と **画像引用** に分けます。判定は引用ポスト自身の本文に残っている `https://x.com/…/status/{引用id}/photo/N` または `/video/N` です。引用元ポスト側の画像・動画は数えません。動画と GIF は保存データ上どちらも `/video/` なので、画像引用に入れます。最初に開くタブはテキスト引用です。
+
 ## 何を残すか
 
 引用ポストのうち、次のどれかに当たるものです。当たった理由は `signals` に入ります。

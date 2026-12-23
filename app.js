@@ -18,6 +18,12 @@
   };
   var X_STATUS_URL = /https?:\/\/(?:www\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+(?:\/(?:photo|video)\/\d+)?\/?/gi;
   var HIDDEN_KEY = "chatsite_quote_feed_hidden_v1";
+  var TAB_KEY = "chatsite_quote_feed_tab_v1";
+  var MEDIA_TABS = [
+    { id: "text", label: "テキスト引用" },
+    { id: "media", label: "画像引用" }
+  ];
+  var SELF_MEDIA_URL = /https?:\/\/(?:www\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/(\d+)\/(photo|video)\/\d+/gi;
   var state = {
     quotes: [],
     generatedAt: "",
@@ -25,6 +31,7 @@
     sourceCount: 0,
     accountCount: 0,
     view: "grouped",
+    mediaTab: "text",
     sort: "ingested_at",
     q: "",
     account: "",
@@ -130,6 +137,30 @@
     return String((quote && quote.id) || "");
   }
 
+  function quoteMediaKind(quote) {
+    var id = quoteIdOf(quote);
+    var text = String((quote && quote.text) || "");
+    if (!id || !text) return "";
+    SELF_MEDIA_URL.lastIndex = 0;
+    var match;
+    var kind = "";
+    while ((match = SELF_MEDIA_URL.exec(text))) {
+      if (match[1] !== id) continue;
+      if (String(match[2] || "").toLowerCase() === "video") return "video";
+      kind = "photo";
+    }
+    return kind;
+  }
+
+  function quoteHasOwnMedia(quote) {
+    return !!quoteMediaKind(quote);
+  }
+
+  function inCurrentTab(quote) {
+    var media = quoteHasOwnMedia(quote);
+    return state.mediaTab === "media" ? media : !media;
+  }
+
   function isHiddenQuote(quote) {
     var id = quoteIdOf(quote);
     if (id && state.hiddenQuotes.has(id)) return true;
@@ -139,6 +170,33 @@
 
   function activeQuotes() {
     return state.quotes.filter(function (quote) { return !isHiddenQuote(quote); });
+  }
+
+  function tabQuotes() {
+    return activeQuotes().filter(inCurrentTab);
+  }
+
+  function tabCounts() {
+    var counts = { text: 0, media: 0 };
+    activeQuotes().forEach(function (quote) {
+      if (quoteHasOwnMedia(quote)) counts.media += 1;
+      else counts.text += 1;
+    });
+    return counts;
+  }
+
+  function loadTab() {
+    state.mediaTab = "text";
+    try {
+      var raw = localStorage.getItem(TAB_KEY);
+      if (raw === "media" || raw === "text") state.mediaTab = raw;
+    } catch (e) {}
+  }
+
+  function saveTab() {
+    try {
+      localStorage.setItem(TAB_KEY, state.mediaTab === "media" ? "media" : "text");
+    } catch (e) {}
   }
 
   function hiddenItemCount() {
@@ -176,7 +234,7 @@
   }
 
   function liveCounts() {
-    var quotes = activeQuotes();
+    var quotes = tabQuotes();
     var sources = {};
     var accounts = {};
     quotes.forEach(function (quote) {
@@ -405,7 +463,7 @@
 
   function rebuildSourceStats() {
     var map = {};
-    activeQuotes().forEach(function (quote) {
+    tabQuotes().forEach(function (quote) {
       var sid = sourceIdOf(quote);
       if (!sid) return;
       var stats = map[sid];
@@ -487,6 +545,7 @@
 
   function matches(quote) {
     if (isHiddenQuote(quote)) return false;
+    if (!inCurrentTab(quote)) return false;
     if (state.recent && !isRecent(quote)) return false;
     if (state.multiAccount && statsOf(sourceIdOf(quote)).accounts < 2) return false;
     var acct = state.account.trim().replace(/^@/, "").toLowerCase();
@@ -590,6 +649,28 @@
     });
   }
 
+  function mediaTabs() {
+    var bar = document.getElementById("media");
+    if (!bar) return;
+    bar.textContent = "";
+    var counts = tabCounts();
+    MEDIA_TABS.forEach(function (item) {
+      var button = el("button");
+      button.type = "button";
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-selected", state.mediaTab === item.id ? "true" : "false");
+      button.textContent = item.label + " " + fmtNum(counts[item.id]);
+      button.addEventListener("click", function () {
+        if (state.mediaTab === item.id) return;
+        state.mediaTab = item.id;
+        saveTab();
+        rebuildSourceStats();
+        render();
+      });
+      bar.appendChild(button);
+    });
+  }
+
   function views() {
     var bar = document.getElementById("views");
     bar.textContent = "";
@@ -685,7 +766,7 @@
     var accounts = {};
     var tags = {};
     var counts = {};
-    activeQuotes().forEach(function (quote) {
+    tabQuotes().forEach(function (quote) {
       if (quote.handle) {
         accounts[quote.handle] = true;
         counts[quote.handle] = (counts[quote.handle] || 0) + 1;
@@ -975,6 +1056,7 @@
   function render() {
     var y = typeof window.scrollY === "number" ? window.scrollY : 0;
     meta();
+    mediaTabs();
     views();
     quick();
     sortbar();
@@ -1093,6 +1175,7 @@
       state.sourceCount = typeof data.sourceCount === "number" ? data.sourceCount : 0;
       state.accountCount = typeof data.accountCount === "number" ? data.accountCount : 0;
       loadHidden();
+      loadTab();
       rebuildSourceStats();
       render();
     })

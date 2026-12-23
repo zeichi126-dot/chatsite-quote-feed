@@ -129,7 +129,7 @@ function makeDom() {
     getElementById(id) { return ids[id] || null; },
     querySelector(sel) { return document.body.querySelector(sel); }
   };
-  ["meta", "views", "quick", "sort", "q", "account", "hashtag", "accounts", "hashtags", "repeaters", "shown", "out", "top"].forEach((id) => {
+  ["meta", "media", "views", "quick", "sort", "q", "account", "hashtag", "accounts", "hashtags", "repeaters", "shown", "out", "top"].forEach((id) => {
     const tag = id === "sort" ? "select" : (id === "q" || id === "account" || id === "hashtag" ? "input" : "div");
     const node = new FakeNode(tag);
     node.attrs.id = id;
@@ -217,6 +217,11 @@ function assert(cond, msg) {
 
 async function main() {
   const { ids } = await loadViewer();
+  const mediaLabels = ids.media.children.map((n) => n.textContent);
+  assert(mediaLabels[0] === "テキスト引用 12", "default text tab label/count was " + mediaLabels.join(","));
+  assert(mediaLabels[1] === "画像引用 4", "media tab label/count was " + mediaLabels.join(","));
+  assert(ids.media.children[0].getAttribute("aria-selected") === "true", "text tab should be selected by default");
+  assert(ids.media.children[1].getAttribute("aria-selected") === "false", "media tab should start unselected");
   const quickLabels = ids.quick.children.map((n) => n.textContent);
   assert(quickLabels.indexOf("24時間以内") !== -1, "missing 24h toggle");
   assert(quickLabels.indexOf("複数垢（2垢以上）") !== -1, "missing multi-account toggle");
@@ -501,6 +506,67 @@ async function main() {
   assert(!storage.getItem(hiddenKey), "manager restore should clear persisted hidden state");
 
   console.log("viewer hide checks OK");
+
+  const mediaView = await loadViewer();
+  const mids = mediaView.ids;
+  function mediaTab(label) {
+    return mids.media.children.find((n) => n.textContent.indexOf(label) === 0);
+  }
+  function textTab() { return mediaTab("テキスト引用"); }
+  function imageTab() { return mediaTab("画像引用"); }
+
+  assert(groups(mids).length === 4, "text tab should keep the 4 text-quote sources, got " + groups(mids).length);
+  assert(!groups(mids).some((g) => g.getAttribute("data-source-id") === "500"), "image-only source should stay off the text tab");
+  const textSource100 = groups(mids).find((g) => g.getAttribute("data-source-id") === "100");
+  assert(textSource100.querySelector(".acct-badge").textContent === "5垢・6件の引用", "text tab badge should ignore image quotes");
+  assert(textSource100.querySelector(".fold-more").textContent === "残り 5件をすべて表示 ▾", "text tab fold count should ignore image quotes");
+  const source300 = groups(mids).find((g) => g.getAttribute("data-source-id") === "300");
+  assert(source300 && source300.querySelector('[data-quote-id="3001"]'), "quote whose only media URL belongs to the source should stay in テキスト引用");
+
+  imageTab().click();
+  assert(imageTab().getAttribute("aria-selected") === "true", "image tab should become selected");
+  assert(textTab().textContent === "テキスト引用 12", "text tab count should stay 12");
+  assert(imageTab().textContent === "画像引用 4", "image tab count should stay 4");
+  const imageGroups = groups(mids);
+  const imageIds = imageGroups.map((g) => g.getAttribute("data-source-id")).sort();
+  assert(imageIds.join(",") === "100,500", "image tab sources were " + imageIds.join(","));
+  assert(!imageGroups.some((g) => g.getAttribute("data-source-id") === "200"), "text-only source 200 should hide on the image tab");
+  assert(!imageGroups.some((g) => g.getAttribute("data-source-id") === "300"), "source-media-only quote should not put source 300 on the image tab");
+  const imageSource100 = imageGroups.find((g) => g.getAttribute("data-source-id") === "100");
+  assert(imageSource100.querySelector(".acct-badge").textContent === "3垢が引用", "image tab badge should count only image quotes, got " + imageSource100.querySelector(".acct-badge").textContent);
+  assert(imageSource100.querySelectorAll(".quote").length === 1, "collapsed image group should show the first image quote");
+  assert(imageSource100.querySelector(".fold-more").textContent === "残り 2件をすべて表示 ▾", "image tab fold count mismatch");
+  imageSource100.querySelector(".fold-more").click();
+  const imageSource100Open = groups(mids).find((g) => g.getAttribute("data-source-id") === "100");
+  const imageQuoteIds = imageSource100Open.querySelectorAll(".quote").map((n) => n.getAttribute("data-quote-id")).sort();
+  assert(imageQuoteIds.join(",") === "1007,1008,1009", "image tab should show only image/video quotes, got " + imageQuoteIds.join(","));
+  assert(imageSource100Open.querySelector('[data-quote-id="1008"]'), "video quote should land in 画像引用");
+  assert(mids.shown.textContent.indexOf("表示 4 件") === 0, "image tab shown count mismatch: " + mids.shown.textContent);
+  assert(mids.meta.textContent.indexOf("引用 4") !== -1, "image tab header quote count mismatch: " + mids.meta.textContent);
+
+  const persistedTab = await loadViewer(mediaView.localStorage);
+  assert(persistedTab.ids.media.children[1].getAttribute("aria-selected") === "true", "selected image tab should survive reload");
+  assert(groups(persistedTab.ids).map((g) => g.getAttribute("data-source-id")).sort().join(",") === "100,500", "reloaded image tab should keep image sources");
+
+  textTab().click();
+  const textGroup100 = groups(mids).find((g) => g.getAttribute("data-source-id") === "100");
+  if (textGroup100.querySelector(".fold-more")) textGroup100.querySelector(".fold-more").click();
+  mids.out.querySelector('[data-quote-id="1002"]').querySelector(".hide-quote").click();
+  assert(textTab().textContent === "テキスト引用 11", "hiding a text quote should drop the text tab count");
+  assert(imageTab().textContent === "画像引用 4", "hiding a text quote should leave the image tab count");
+  imageTab().click();
+  const imageAfterTextHide = groups(mids).find((g) => g.getAttribute("data-source-id") === "100");
+  if (imageAfterTextHide.querySelector(".fold-more")) imageAfterTextHide.querySelector(".fold-more").click();
+  const imageAfterOpen = groups(mids).find((g) => g.getAttribute("data-source-id") === "100");
+  imageAfterOpen.querySelector('[data-quote-id="1009"]').querySelector(".hide-account").click();
+  assert(!mids.out.querySelector('[data-quote-id="1009"]'), "hiding acctA on the image tab should hide its image quote");
+  assert(imageTab().textContent === "画像引用 3", "account hide should drop image quotes by that handle");
+  textTab().click();
+  assert(!mids.out.querySelector('[data-quote-id="1002"]'), "hidden text quote should stay hidden after switching tabs");
+  assert(!mids.out.querySelector('[data-quote-id="1001"]') && !mids.out.querySelector('[data-quote-id="1006"]'), "hiding acctA should also hide that account's text quotes");
+  assert(textTab().textContent === "テキスト引用 9", "account hide plus one text hide should leave 9 text quotes, got " + textTab().textContent);
+
+  console.log("viewer media-tab checks OK");
 }
 
 main().catch((err) => {
