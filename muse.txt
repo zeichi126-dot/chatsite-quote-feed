@@ -1,4 +1,4 @@
-引用リポスト 一覧（取り込み順） 更新 2026-12-28 09:16 JST 引用 2776 / 引用元 752 / アカウント 974
+引用リポスト 一覧（取り込み順） 更新 2026-12-28 12:11 JST 引用 2776 / 引用元 752 / アカウント 974
 JSON: https://zeichi126-dot.github.io/chatsite-quote-feed/data/chatsite-quote-feed.json | status: https://zeichi126-dot.github.io/chatsite-quote-feed/status.json | text: https://zeichi126-dot.github.io/chatsite-quote-feed/muse.txt | html: https://zeichi126-dot.github.io/chatsite-quote-feed/muse.html | page: https://zeichi126-dot.github.io/chatsite-quote-feed/
 
 #1 引用 @dianto51739170（azka） 2026-12-28 09:04 JST
