@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-29T09:13:03+09:00",
- "quoteCount": 2948,
- "sourceCount": 808,
- "accountCount": 1075,
- "bytes": 3391785,
+ "generatedAt": "2026-12-29T12:14:28+09:00",
+ "quoteCount": 3002,
+ "sourceCount": 823,
+ "accountCount": 1086,
+ "bytes": 3459902,
  "dataUrl": "https://zeichi126-dot.github.io/chatsite-quote-feed/data/chatsite-quote-feed.json",
  "rawDataUrl": "https://raw.githubusercontent.com/zeichi126-dot/chatsite-quote-feed/main/data/chatsite-quote-feed.json",
  "pageUrl": "https://zeichi126-dot.github.io/chatsite-quote-feed/",
@@ -155,6 +155,10 @@
   {
    "pages": "https://zeichi126-dot.github.io/chatsite-quote-feed/data/parts/part-37.json",
    "raw": "https://raw.githubusercontent.com/zeichi126-dot/chatsite-quote-feed/main/data/parts/part-37.json"
+  },
+  {
+   "pages": "https://zeichi126-dot.github.io/chatsite-quote-feed/data/parts/part-38.json",
+   "raw": "https://raw.githubusercontent.com/zeichi126-dot/chatsite-quote-feed/main/data/parts/part-38.json"
   }
  ],
  "museTextUrl": "https://zeichi126-dot.github.io/chatsite-quote-feed/muse.txt",
@@ -309,6 +313,10 @@
   {
    "pages": "https://zeichi126-dot.github.io/chatsite-quote-feed/muse/part-37.txt",
    "raw": "https://raw.githubusercontent.com/zeichi126-dot/chatsite-quote-feed/main/muse/part-37.txt"
+  },
+  {
+   "pages": "https://zeichi126-dot.github.io/chatsite-quote-feed/muse/part-38.txt",
+   "raw": "https://raw.githubusercontent.com/zeichi126-dot/chatsite-quote-feed/main/muse/part-38.txt"
   }
  ]
 }
