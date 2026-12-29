@@ -1,12 +1,5 @@
 {
- "run_id": "20261229T091416Z-cac5ee",
+ "run_id": "20261229T122007Z-70b707",
  "round": 2,
- "calls": {
-  "C1": {
-   "kind": "quoted",
-   "tool": "get_posts_quoted_posts",
-   "source_id": "2137566828629200973",
-   "call_id": "C1"
-  }
- }
+ "calls": {}
 }
