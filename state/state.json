@@ -30,7 +30,7 @@
   "self": 121,
   "voyeur": 0
  },
- "last_sync_at": "2027-01-01T15:20:50+09:00",
+ "last_sync_at": "2027-01-01T18:11:36+09:00",
  "quoter_sources": {
   "1000279427501129728": [
    "2137653619700924594"
@@ -6994,21 +6994,15 @@
  "run": {
   "allowance": 15,
   "closed": true,
-  "id": "20270101T062050Z-b7e95b",
-  "new_quotes": 26,
-  "round": 1,
-  "started_at": "2027-01-01T15:20:50+09:00",
-  "used": 8
+  "id": "20270101T091136Z-28ca3c",
+  "new_quotes": 0,
+  "round": 0,
+  "started_at": "2027-01-01T18:11:36+09:00",
+  "used": 0
  },
  "source_feed_origin": "local",
  "stats": {
   "runs": [
-   {
-    "id": "20261226T002023Z-be50de",
-    "new_quotes": 33,
-    "started_at": "2026-12-26T09:20:23+09:00",
-    "used": 15
-   },
    {
     "id": "20261226T031154Z-feeddd",
     "new_quotes": 22,
@@ -7290,6 +7284,12 @@
     "new_quotes": 26,
     "started_at": "2027-01-01T15:20:50+09:00",
     "used": 8
+   },
+   {
+    "id": "20270101T091136Z-28ca3c",
+    "new_quotes": 0,
+    "started_at": "2027-01-01T18:11:36+09:00",
+    "used": 0
    }
   ]
  },

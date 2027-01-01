@@ -1,4 +1,4 @@
-引用リポスト 一覧（取り込み順） 更新 2027-01-01 15:20 JST 引用 3751 / 引用元 1034 / アカウント 1378
+引用リポスト 一覧（取り込み順） 更新 2027-01-01 18:11 JST 引用 3751 / 引用元 1034 / アカウント 1378
 JSON: https://zeichi126-dot.github.io/chatsite-quote-feed/data/chatsite-quote-feed.json | status: https://zeichi126-dot.github.io/chatsite-quote-feed/status.json | text: https://zeichi126-dot.github.io/chatsite-quote-feed/muse.txt | html: https://zeichi126-dot.github.io/chatsite-quote-feed/muse.html | page: https://zeichi126-dot.github.io/chatsite-quote-feed/
 
 #1 引用 @Trio147（Trio pramudita） 2027-01-01 15:11 JST
